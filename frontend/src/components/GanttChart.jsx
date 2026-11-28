@@ -75,16 +75,62 @@ export default function GanttChart({ flights = [], staff = [], equipment = [], i
   const activeStyle = isBaseMode ? BASE_STYLE : OPT_STYLE;
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+    <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs w-full max-w-full min-w-0">
       {/* Header & Controls */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 border-b border-slate-100">
-        <div>
-          <div className="flex items-center space-x-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
-              Operations Timeline
-            </span>
-            <span className="text-xs text-slate-400">•</span>
-            <span className="text-xs text-slate-500 font-medium">Collision-Free Parallel Schedule</span>
+      <div className="pb-5 border-b border-slate-100 space-y-3.5">
+        {/* Row 1: Title and Core Mode/Scale Toggles */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <div className="flex items-center space-x-2">
+              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
+                Operations Timeline
+              </span>
+              <span className="text-xs text-slate-400">•</span>
+              <span className="text-xs text-slate-500 font-medium">Collision-Free Parallel Schedule</span>
+            </div>
+            <h2 className="text-lg font-bold text-slate-900 mt-1 flex items-center gap-2">
+              <Layers className="w-5 h-5 text-blue-600" />
+              <span>Aircraft Turnaround Gantt Schedule</span>
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Compare serialized baseline vs CP-SAT parallelized operations across all gates
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+            {/* View Mode Toggle: Blue for Optimized, Amber for Baseline */}
+            <div className="flex items-center space-x-1 bg-slate-50 border border-slate-200 rounded-xl p-1 text-xs">
+              <button
+                onClick={() => setViewMode('OPTIMIZED')}
+                className={`px-3.5 py-1.5 rounded-lg font-bold transition-all ${
+                  viewMode === 'OPTIMIZED' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Optimized
+              </button>
+              <button
+                onClick={() => setViewMode('BASELINE')}
+                className={`px-3.5 py-1.5 rounded-lg font-bold transition-all ${
+                  viewMode === 'BASELINE' ? 'bg-amber-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Baseline
+              </button>
+            </div>
+
+            {/* Scale Toggle: 1.0x (Fit) vs 1.6x (Expanded sideways scrollable) */}
+            <button
+              onClick={() => setScale(isZoomed ? '1.0x' : '1.6x')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
+                isZoomed
+                  ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+              }`}
+              title={isZoomed ? "Switch to standard scale (1.0x)" : "Expand scale to 1.6x with horizontal scrolling"}
+            >
+              {isZoomed ? <ZoomOut className="w-3.5 h-3.5" /> : <ZoomIn className="w-3.5 h-3.5 text-blue-600" />}
+              <span>Scale: {scale}</span>
+            </button>
           </div>
           <h2 className="text-lg font-bold text-slate-900 mt-1 flex items-center gap-2">
             <Layers className="w-5 h-5 text-blue-600" />
@@ -95,23 +141,30 @@ export default function GanttChart({ flights = [], staff = [], equipment = [], i
           </p>
         </div>
 
-        <div className="flex items-center flex-wrap gap-2.5">
-          {/* Flight Filter */}
-          <div className="flex items-center space-x-1 bg-slate-50 border border-slate-200 rounded-xl p-1 text-xs">
+        {/* Row 2: Flight Filters Bar - with dedicated horizontal scrolling so it NEVER gets cut off */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 max-w-full">
+          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider shrink-0">
+            Filter Flight:
+          </span>
+          <div className="flex items-center space-x-1 bg-slate-50 border border-slate-200 rounded-xl p-1 text-xs shrink-0">
             <button
               onClick={() => setSelectedFlightId('ALL')}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+              className={`px-3 py-1 rounded-lg font-semibold transition-all ${
                 selectedFlightId === 'ALL' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
-            >All ({flights.length})</button>
+            >
+              All ({flights.length})
+            </button>
             {flights.map(f => (
               <button
                 key={f.id}
                 onClick={() => setSelectedFlightId(f.id)}
-                className={`px-2.5 py-1.5 rounded-lg font-mono font-bold transition-all ${
+                className={`px-2.5 py-1 rounded-lg font-mono font-bold transition-all ${
                   selectedFlightId === f.id ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
-              >{f.flight_number}</button>
+              >
+                {f.flight_number}
+              </button>
             ))}
           </div>
 
