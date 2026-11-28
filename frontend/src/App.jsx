@@ -179,7 +179,7 @@ export default function App() {
       </aside>
 
       {/* ── Main Content Area ── */}
-      <div className="ml-60 flex-1 flex flex-col min-h-screen">
+      <div className="ml-60 flex-1 flex flex-col min-h-screen min-w-0 max-w-[calc(100vw-15rem)]">
         {/* Top Header Bar */}
         <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-8 py-3.5 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-3">
@@ -243,7 +243,7 @@ export default function App() {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 px-8 py-6 max-w-[1450px] w-full mx-auto">
+        <main className="flex-1 px-4 sm:px-8 py-6 max-w-[1450px] w-full mx-auto min-w-0">
           {/* Notification Banner */}
           {notification && (
             <div className={`mb-5 px-4 py-3 rounded-xl border flex items-center justify-between text-xs shadow-xs ${
@@ -278,7 +278,7 @@ export default function App() {
           />
 
           {/* Active Tab Screen */}
-          <div className="mt-6">
+          <div className="mt-6 min-w-0 w-full">
             {activeTab === 'GANTT' && (
               <GanttChart flights={flights} staff={staff} equipment={equipment} isOptimized={isOptimized} onSelectTaskForDelay={handleOpenSimModalForTask} />
             )}
