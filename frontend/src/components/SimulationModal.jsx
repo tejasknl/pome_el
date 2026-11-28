@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, AlertTriangle, Clock, Play } from 'lucide-react';
+import { X, AlertTriangle, Clock, Play, CheckCircle2 } from 'lucide-react';
 
 export default function SimulationModal({ isOpen, onClose, flights = [], equipment = [], onInjectDelay, onToggleEquipment, onOptimize, preselectedFlightId, preselectedTaskId }) {
   if (!isOpen) return null;
@@ -14,92 +14,112 @@ export default function SimulationModal({ isOpen, onClose, flights = [], equipme
   const availableTasks = currentFlight ? currentFlight.tasks : [];
   const activeTaskId = selectedTaskId && availableTasks.some(t => t.id === selectedTaskId) ? selectedTaskId : availableTasks[0]?.id || '';
 
-  const handleSubmit = async (e) => {
+  const handleInject = async (e) => {
     e.preventDefault();
     if (!selectedFlightId || !activeTaskId) return;
-    setIsSubmitting(true); setStatusMessage(null);
+    setIsSubmitting(true);
+    setStatusMessage(null);
     try {
       await onInjectDelay(selectedFlightId, activeTaskId, parseInt(delayMinutes, 10));
-      setStatusMessage({ type: 'success', text: `+${delayMinutes}m delay injected. Schedule re-solved.` });
-    } catch (err) { setStatusMessage({ type: 'error', text: err.message }); }
-    finally { setIsSubmitting(false); }
+      setStatusMessage({ type: 'success', text: `+${delayMinutes}m delay injected. Schedule re-solved dynamically!` });
+    } catch (err) {
+      setStatusMessage({ type: 'error', text: err.message });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-sm">
-      <div className="bg-white border border-zinc-200 rounded-xl max-w-md w-full p-5 shadow-2xl relative">
-        <button onClick={onClose} className="absolute top-3 right-3 p-1 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors">
-          <X className="w-4 h-4" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
+      <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative text-slate-800">
+        <button onClick={onClose} className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+          <X className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-2.5 mb-4">
-          <AlertTriangle className="w-5 h-5 text-zinc-400" />
+        <div className="flex items-center space-x-3 mb-4">
+          <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-600">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
           <div>
-            <h3 className="text-sm font-bold text-zinc-900">Disruption Simulator</h3>
-            <p className="text-[11px] text-zinc-400">Inject delays and test schedule resilience</p>
+            <h3 className="text-base font-bold text-slate-900">Apron Disruption &amp; Delay Simulator</h3>
+            <p className="text-xs text-slate-500">Inject unexpected operational delays to test schedule resilience and recovery</p>
           </div>
         </div>
 
         {statusMessage && (
-          <div className={`p-2.5 rounded-lg mb-3 text-xs ${statusMessage.type === 'success' ? 'bg-zinc-50 border border-zinc-200 text-zinc-700' : 'bg-red-50 border border-red-200 text-red-700'}`}>
-            {statusMessage.text}
+          <div className={`p-3 rounded-xl mb-4 text-xs flex items-center space-x-2 ${
+            statusMessage.type === 'success'
+              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+              : 'bg-rose-50 text-rose-800 border border-rose-200'
+          }`}>
+            <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+            <span>{statusMessage.text}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={handleInject} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-zinc-600 mb-1">Aircraft</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Select Aircraft</label>
             <select
               value={selectedFlightId}
-              onChange={e => { setSelectedFlightId(e.target.value); setSelectedTaskId(''); }}
-              className="w-full bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-2 text-xs text-zinc-900 focus:outline-none focus:border-zinc-400"
+              onChange={(e) => { setSelectedFlightId(e.target.value); setSelectedTaskId(''); }}
+              className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
             >
-              {flights.map(f => <option key={f.id} value={f.id}>{f.flight_number} — {f.airline}</option>)}
+              {flights.map(f => (
+                <option key={f.id} value={f.id}>{f.flight_number} - {f.airline} ({f.aircraft_model})</option>
+              ))}
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-600 mb-1">Activity</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Select Turnaround Activity</label>
             <select
               value={activeTaskId}
-              onChange={e => setSelectedTaskId(e.target.value)}
-              className="w-full bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-2 text-xs text-zinc-900 focus:outline-none focus:border-zinc-400"
+              onChange={(e) => setSelectedTaskId(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
             >
-              {availableTasks.map(t => <option key={t.id} value={t.id}>{t.name} ({t.duration_minutes}m) {t.is_critical_path ? '★' : ''}</option>)}
+              {availableTasks.map(t => (
+                <option key={t.id} value={t.id}>
+                  {t.name} (Duration: {t.duration_minutes}m) {t.is_critical_path ? '★ [Critical Path]' : ''}
+                </option>
+              ))}
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-600 mb-1 flex items-center justify-between">
-              <span>Delay</span>
-              <span className="font-mono text-zinc-900">+{delayMinutes}m</span>
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center justify-between">
+              <span>Added Disruption Delay</span>
+              <span className="text-amber-700 font-bold font-mono">+{delayMinutes} mins</span>
             </label>
             <input
               type="range" min="5" max="45" step="5" value={delayMinutes}
-              onChange={e => setDelayMinutes(e.target.value)}
-              className="w-full accent-zinc-900 h-1.5 rounded-lg cursor-pointer"
+              onChange={(e) => setDelayMinutes(e.target.value)}
+              className="w-full accent-amber-500 bg-slate-200 h-2 rounded-lg cursor-pointer"
             />
-            <div className="flex justify-between text-[10px] text-zinc-400 font-mono mt-0.5">
-              <span>+5m</span><span>+25m</span><span>+45m</span>
+            <div className="flex justify-between text-[10px] text-slate-400 font-mono mt-1">
+              <span>+5m (Minor)</span>
+              <span>+25m (Spill/Baggage Jam)</span>
+              <span>+45m (Major Refuel Outage)</span>
             </div>
           </div>
 
-          <div className="pt-1 flex items-center gap-2">
+          <div className="pt-2 flex items-center space-x-3">
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex-1 py-2 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border border-zinc-200 text-xs font-medium transition-all flex items-center justify-center gap-1.5"
+              className="flex-1 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold transition-all flex items-center justify-center space-x-1.5"
             >
-              <Clock className="w-3.5 h-3.5" />
-              <span>Apply Delay</span>
+              <Clock className="w-4 h-4 text-amber-600" />
+              <span>Apply Delay &amp; Re-Solve</span>
             </button>
+
             <button
               type="button"
               onClick={async () => { await onOptimize(); onClose(); }}
-              className="flex-1 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium transition-all flex items-center justify-center gap-1.5"
+              className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center space-x-1.5"
             >
-              <Play className="w-3.5 h-3.5" />
-              <span>Optimize</span>
+              <Play className="w-4 h-4" />
+              <span>Run CP-SAT Optimizer</span>
             </button>
           </div>
         </form>

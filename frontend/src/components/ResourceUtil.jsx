@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Users, Wrench, Award } from 'lucide-react';
+import { Users, Wrench, Award, Activity } from 'lucide-react';
 
 export default function ResourceUtil({ staff = [], equipment = [], metrics, onToggleEquipment }) {
   const [activeTab, setActiveTab] = useState('STAFF');
@@ -21,70 +21,117 @@ export default function ResourceUtil({ staff = [], equipment = [], metrics, onTo
   const filteredStaff = skillFilter === 'ALL' ? staff : staff.filter(s => s.skills.includes(skillFilter));
 
   return (
-    <div className="bg-white border border-zinc-200 rounded-xl p-5">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3 border-b border-zinc-100">
+    <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-slate-100">
         <div>
-          <h2 className="text-base font-bold text-zinc-900">Resources</h2>
-          <p className="text-[11px] text-zinc-400 mt-0.5">{staff.length} crew · {equipment.length} equipment units</p>
+          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <Activity className="w-5 h-5 text-blue-600" />
+            <span>Ground Staff &amp; Equipment Fleet Telemetry</span>
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {staff.length} certified personnel and {equipment.length} ground support equipment units
+          </p>
         </div>
 
-        <div className="flex items-center gap-0.5 bg-zinc-100 rounded-lg p-0.5 text-xs">
+        <div className="flex items-center space-x-1 bg-slate-50 border border-slate-200 rounded-xl p-1 text-xs">
           <button
             onClick={() => setActiveTab('STAFF')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition-all ${
-              activeTab === 'STAFF' ? 'bg-zinc-900 text-white' : 'text-zinc-600'
+            className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg font-semibold transition-all ${
+              activeTab === 'STAFF' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
-          ><Users className="w-3.5 h-3.5" /><span>Crew ({staff.length})</span></button>
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span>Ground Crew ({staff.length})</span>
+          </button>
           <button
             onClick={() => setActiveTab('EQUIPMENT')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition-all ${
-              activeTab === 'EQUIPMENT' ? 'bg-zinc-900 text-white' : 'text-zinc-600'
+            className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg font-semibold transition-all ${
+              activeTab === 'EQUIPMENT' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
-          ><Wrench className="w-3.5 h-3.5" /><span>GSE ({equipment.length})</span></button>
+          >
+            <Wrench className="w-3.5 h-3.5" />
+            <span>GSE Fleet ({equipment.length})</span>
+          </button>
         </div>
       </div>
 
       {activeTab === 'STAFF' && (
-        <div className="mt-3">
-          <div className="flex items-center flex-wrap gap-1 pb-2.5 border-b border-zinc-100 text-xs">
-            <span className="text-zinc-400 text-[11px] mr-1">Filter:</span>
-            <button onClick={() => setSkillFilter('ALL')} className={`px-2 py-0.5 rounded text-[11px] font-medium ${skillFilter === 'ALL' ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600'}`}>All</button>
+        <div className="mt-4">
+          <div className="flex items-center flex-wrap gap-1.5 pb-3 border-b border-slate-100 text-xs">
+            <span className="text-slate-400 font-semibold text-[11px] mr-1">Filter by Skill:</span>
+            <button
+              onClick={() => setSkillFilter('ALL')}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all ${
+                skillFilter === 'ALL' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              All Skills ({staff.length})
+            </button>
             {allSkills.map(skill => (
-              <button key={skill} onClick={() => setSkillFilter(skill)} className={`px-2 py-0.5 rounded text-[11px] font-medium ${skillFilter === skill ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600'}`}>
+              <button
+                key={skill}
+                onClick={() => setSkillFilter(skill)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all ${
+                  skillFilter === skill ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
                 {skill.replace('_', ' ')}
               </button>
             ))}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 mt-3">
-            {filteredStaff.map(person => {
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 mt-4">
+            {filteredStaff.map((person) => {
               const util = staffUtilMap[person.id] || { utilization_pct: 0, busy_minutes: 0, assigned_task_count: 0 };
+              const isAssigned = util.assigned_task_count > 0;
+
               return (
-                <div key={person.id} className="p-3 rounded-lg border border-zinc-200 bg-zinc-50/50">
-                  <div className="flex items-start justify-between mb-1">
-                    <div>
-                      <h4 className="text-sm font-medium text-zinc-900 flex items-center gap-1">
-                        {person.name}
-                        {person.experience_years >= 8 && <Award className="w-3 h-3 text-zinc-400" />}
-                      </h4>
-                      <span className="text-[11px] text-zinc-400">{person.role}</span>
+                <div
+                  key={person.id}
+                  className="p-4 rounded-xl bg-white border border-slate-200 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-1.5">
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                          <span>{person.name}</span>
+                          {person.experience_years >= 8 && (
+                            <Award className="w-3.5 h-3.5 text-amber-500" title={`${person.experience_years}y Experience`} />
+                          )}
+                        </h4>
+                        <span className="text-[11px] text-slate-500 font-medium block">{person.role}</span>
+                      </div>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider ${
+                        isAssigned
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-slate-100 text-slate-600 border border-slate-200'
+                      }`}>
+                        {isAssigned ? 'ASSIGNED' : 'STANDBY'}
+                      </span>
                     </div>
-                    <span className={`text-[10px] font-mono font-medium px-1.5 py-0.5 rounded ${
-                      util.assigned_task_count > 0 ? 'bg-zinc-900 text-white' : 'bg-zinc-200 text-zinc-600'
-                    }`}>{util.assigned_task_count > 0 ? 'ON' : 'IDLE'}</span>
-                  </div>
-                  <div className="flex flex-wrap gap-1 mt-1.5">
-                    {person.skills.map(s => (
-                      <span key={s} className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-zinc-100 text-zinc-600">{s.replace('_', ' ')}</span>
-                    ))}
-                  </div>
-                  <div className="mt-2 pt-2 border-t border-zinc-200">
-                    <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400 mb-0.5">
-                      <span>Utilization</span>
-                      <span className="text-zinc-700">{util.utilization_pct}% ({util.busy_minutes}m)</span>
+
+                    <div className="flex flex-wrap gap-1 mt-2.5">
+                      {person.skills.map(s => (
+                        <span
+                          key={s}
+                          className="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-blue-50 text-blue-700 border border-blue-100"
+                        >
+                          {s.replace('_', ' ')}
+                        </span>
+                      ))}
                     </div>
-                    <div className="w-full bg-zinc-200 rounded-full h-1">
-                      <div className="bg-zinc-700 h-1 rounded-full transition-all" style={{ width: `${Math.min(100, util.utilization_pct)}%` }} />
+                  </div>
+
+                  <div className="mt-3 pt-2.5 border-t border-slate-100">
+                    <div className="flex items-center justify-between text-xs font-mono mb-1 text-slate-500">
+                      <span>Shift Utilization</span>
+                      <span className="text-slate-900 font-bold">{util.utilization_pct}% ({util.busy_minutes}m)</span>
+                    </div>
+                    <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                      <div
+                        className="bg-blue-600 h-1.5 rounded-full transition-all duration-500"
+                        style={{ width: `${Math.min(100, util.utilization_pct)}%` }}
+                      ></div>
                     </div>
                   </div>
                 </div>
@@ -95,36 +142,70 @@ export default function ResourceUtil({ staff = [], equipment = [], metrics, onTo
       )}
 
       {activeTab === 'EQUIPMENT' && (
-        <div className="mt-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-          {equipment.map(eq => {
-            const util = equipUtilMap[eq.id] || { utilization_pct: 0, busy_minutes: 0, assigned_task_count: 0 };
-            const isMaint = eq.status === 'MAINTENANCE';
-            return (
-              <div key={eq.id} className={`p-3 rounded-lg border ${isMaint ? 'border-zinc-400 bg-zinc-100' : 'border-zinc-200 bg-zinc-50/50'}`}>
-                <div className="flex items-start justify-between mb-1">
+        <div className="mt-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {equipment.map((eq) => {
+              const util = equipUtilMap[eq.id] || { utilization_pct: 0, busy_minutes: 0, assigned_task_count: 0 };
+              const isMaintenance = eq.status === 'MAINTENANCE';
+              const isInUse = util.assigned_task_count > 0 && !isMaintenance;
+
+              return (
+                <div
+                  key={eq.id}
+                  className={`p-4 rounded-xl border transition-all flex flex-col justify-between ${
+                    isMaintenance
+                      ? 'bg-rose-50/50 border-rose-200'
+                      : isInUse
+                      ? 'bg-blue-50/40 border-blue-200'
+                      : 'bg-white border-slate-200'
+                  } shadow-xs hover:shadow-md`}
+                >
                   <div>
-                    <h4 className="text-sm font-medium text-zinc-900">{eq.name}</h4>
-                    <span className="text-[11px] font-mono text-zinc-500">{eq.type.replace('_', ' ')}</span>
+                    <div className="flex items-start justify-between gap-2 mb-1.5">
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-900">{eq.name}</h4>
+                        <span className="text-[11px] text-blue-700 font-mono font-semibold">{eq.type.replace('_', ' ')}</span>
+                      </div>
+
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider ${
+                        isMaintenance
+                          ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                          : isInUse
+                          ? 'bg-blue-100 text-blue-800 border border-blue-200'
+                          : 'bg-slate-100 text-slate-600 border border-slate-200'
+                      }`}>
+                        {isMaintenance ? 'OUTAGE' : isInUse ? 'IN USE' : 'READY'}
+                      </span>
+                    </div>
+
+                    <div className="text-xs text-slate-500 font-mono mt-2">
+                      <span>ID: {eq.id}</span>
+                      <span className="mx-2">•</span>
+                      <span>Capacity: {eq.capacity} unit</span>
+                    </div>
                   </div>
-                  <span className={`text-[10px] font-mono font-medium px-1.5 py-0.5 rounded ${
-                    isMaint ? 'bg-zinc-900 text-white' : util.assigned_task_count > 0 ? 'bg-zinc-700 text-white' : 'bg-zinc-200 text-zinc-600'
-                  }`}>{isMaint ? 'OUT' : util.assigned_task_count > 0 ? 'IN USE' : 'READY'}</span>
-                </div>
-                <div className="mt-2 pt-2 border-t border-zinc-200 flex items-center justify-between">
-                  <div className="text-[11px] font-mono">
-                    <span className="text-zinc-400">Use: </span>
-                    <span className="text-zinc-700">{util.utilization_pct}%</span>
+
+                  <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+                    <div className="text-xs font-mono">
+                      <span className="text-slate-400 block text-[10px]">UTILIZATION</span>
+                      <span className="text-slate-900 font-bold">{util.utilization_pct}% ({util.busy_minutes}m)</span>
+                    </div>
+
+                    <button
+                      onClick={() => onToggleEquipment && onToggleEquipment(eq.id, isMaintenance ? 'AVAILABLE' : 'MAINTENANCE')}
+                      className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition-all border ${
+                        isMaintenance
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                          : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                      }`}
+                    >
+                      {isMaintenance ? 'Restore Fleet' : 'Simulate Outage'}
+                    </button>
                   </div>
-                  <button
-                    onClick={() => onToggleEquipment?.(eq.id, isMaint ? 'AVAILABLE' : 'MAINTENANCE')}
-                    className={`px-2 py-0.5 rounded text-[10px] font-medium border transition-all ${
-                      isMaint ? 'bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-50' : 'bg-zinc-900 text-white border-zinc-900 hover:bg-zinc-800'
-                    }`}
-                  >{isMaint ? 'Restore' : 'Outage'}</button>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

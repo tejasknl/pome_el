@@ -1,10 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import { Clock, ZoomIn, ZoomOut, FileText } from 'lucide-react';
+import { Clock, ZoomIn, ZoomOut, FileText, Layers } from 'lucide-react';
 import { downloadFlightReport } from '../api';
 
 // ─── Single distinct color per view mode (no black, no white) ───
-// Optimized Operations = Electric Blue (bg-blue-600)
-// Baseline Operations  = Warm Amber (bg-amber-600)
+// Optimized Operations = Electric Royal Blue (bg-blue-600)
+// Baseline Operations  = Warm Golden Amber (bg-amber-600)
 const OPT_STYLE  = {
   bg: 'bg-blue-600 hover:bg-blue-700',
   border: 'border-blue-700',
@@ -29,6 +29,14 @@ const TASK_SHORT = {
   BAGGAGE_LOAD: 'Bag Load',
   BOARDING: 'Boarding',
   PUSHBACK_PREP: 'Pushback',
+};
+
+const AIRLINE_BADGES = {
+  'Air India': 'bg-red-50 text-red-700 border-red-200',
+  'IndiGo': 'bg-blue-50 text-blue-700 border-blue-200',
+  'Vistara': 'bg-purple-50 text-purple-700 border-purple-200',
+  'Akasa Air': 'bg-orange-50 text-orange-700 border-orange-200',
+  'SpiceJet': 'bg-rose-50 text-rose-700 border-rose-200',
 };
 
 function computeNonOverlappingLanes(tasks, isOriginal = false) {
@@ -76,48 +84,60 @@ export default function GanttChart({ flights = [], staff = [], equipment = [], i
   const activeStyle = isBaseMode ? BASE_STYLE : OPT_STYLE;
 
   return (
-    <div className="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs">
+    <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
       {/* Header & Controls */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b border-zinc-100">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 border-b border-slate-100">
         <div>
-          <h2 className="text-base font-bold text-zinc-900">Gantt Schedule</h2>
-          <p className="text-[11px] text-zinc-400 mt-0.5">Turnaround timeline with collision-free parallel lanes</p>
+          <div className="flex items-center space-x-2">
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
+              Operations Timeline
+            </span>
+            <span className="text-xs text-slate-400">•</span>
+            <span className="text-xs text-slate-500 font-medium">Collision-Free Parallel Schedule</span>
+          </div>
+          <h2 className="text-lg font-bold text-slate-900 mt-1 flex items-center gap-2">
+            <Layers className="w-5 h-5 text-blue-600" />
+            <span>Aircraft Turnaround Gantt Schedule</span>
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Compare serialized baseline vs CP-SAT parallelized operations across all gates
+          </p>
         </div>
 
-        <div className="flex items-center flex-wrap gap-2">
+        <div className="flex items-center flex-wrap gap-2.5">
           {/* Flight Filter */}
-          <div className="flex items-center gap-0.5 bg-zinc-100 rounded-lg p-0.5 text-xs">
+          <div className="flex items-center space-x-1 bg-slate-50 border border-slate-200 rounded-xl p-1 text-xs">
             <button
               onClick={() => setSelectedFlightId('ALL')}
-              className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-                selectedFlightId === 'ALL' ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                selectedFlightId === 'ALL' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >All ({flights.length})</button>
             {flights.map(f => (
               <button
                 key={f.id}
                 onClick={() => setSelectedFlightId(f.id)}
-                className={`px-2 py-1 rounded-md font-mono font-medium transition-all ${
-                  selectedFlightId === f.id ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
+                className={`px-2.5 py-1.5 rounded-lg font-mono font-bold transition-all ${
+                  selectedFlightId === f.id ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >{f.flight_number}</button>
             ))}
           </div>
 
           {/* View Mode Toggle: Blue for Optimized, Amber for Baseline */}
-          <div className="flex items-center gap-0.5 bg-zinc-100 rounded-lg p-0.5 text-xs">
+          <div className="flex items-center space-x-1 bg-slate-50 border border-slate-200 rounded-xl p-1 text-xs">
             <button
               onClick={() => setViewMode('OPTIMIZED')}
-              className={`px-3 py-1 rounded-md font-semibold transition-all ${
-                viewMode === 'OPTIMIZED' ? 'bg-blue-600 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
+              className={`px-3.5 py-1.5 rounded-lg font-bold transition-all ${
+                viewMode === 'OPTIMIZED' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Optimized
             </button>
             <button
               onClick={() => setViewMode('BASELINE')}
-              className={`px-3 py-1 rounded-md font-semibold transition-all ${
-                viewMode === 'BASELINE' ? 'bg-amber-600 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
+              className={`px-3.5 py-1.5 rounded-lg font-bold transition-all ${
+                viewMode === 'BASELINE' ? 'bg-amber-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Baseline
@@ -127,119 +147,137 @@ export default function GanttChart({ flights = [], staff = [], equipment = [], i
           {/* Zoom Toggle */}
           <button
             onClick={() => setZoomScale(maxMinutes === 100 ? '160m' : '100m')}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-100 text-xs text-zinc-600 hover:bg-zinc-200 transition-all"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition-all border border-slate-200"
           >
-            {maxMinutes <= 100 ? <ZoomOut className="w-3.5 h-3.5" /> : <ZoomIn className="w-3.5 h-3.5" />}
-            <span>{maxMinutes}m</span>
+            {maxMinutes <= 100 ? <ZoomOut className="w-3.5 h-3.5 text-blue-600" /> : <ZoomIn className="w-3.5 h-3.5 text-blue-600" />}
+            <span>Scale: {maxMinutes}m</span>
           </button>
         </div>
       </div>
 
       {/* Legend showing distinct colors */}
-      <div className="flex flex-wrap items-center gap-5 py-3 border-b border-zinc-100 text-[11px] text-zinc-600">
-        <div className="flex items-center gap-1.5">
-          <span className="w-3.5 h-3.5 rounded-sm bg-blue-600 border border-blue-700" />
-          <span className="font-semibold text-zinc-800">Optimized Operations (Blue)</span>
+      <div className="flex flex-wrap items-center gap-6 py-3 border-b border-slate-100 text-xs text-slate-600">
+        <div className="flex items-center gap-2">
+          <span className="w-3.5 h-3.5 rounded-md bg-blue-600 border border-blue-700 shadow-2xs" />
+          <span className="font-bold text-slate-800">Optimized Operations (Royal Blue)</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <span className="w-3.5 h-3.5 rounded-sm bg-amber-600 border border-amber-700" />
-          <span className="font-semibold text-zinc-800">Baseline Operations (Amber)</span>
+        <div className="flex items-center gap-2">
+          <span className="w-3.5 h-3.5 rounded-md bg-amber-600 border border-amber-700 shadow-2xs" />
+          <span className="font-bold text-slate-800">Baseline Operations (Warm Amber)</span>
         </div>
-        <span className="ml-auto flex items-center gap-1.5 text-zinc-500 font-medium">
-          <span className="w-2 h-2 rounded-full bg-zinc-900 critical-pulse" />
-          Critical Path (★)
-        </span>
+        <div className="ml-auto flex items-center space-x-3 text-[11px]">
+          <span className="flex items-center gap-1.5 text-amber-600 font-bold">
+            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            Critical Path (★)
+          </span>
+          <span className="text-slate-400">• Click any task to inject disruption delay</span>
+        </div>
       </div>
 
-      {/* Timeline */}
-      <div className="mt-3 overflow-x-auto">
+      {/* Timeline Container */}
+      <div className="mt-4 overflow-x-auto">
         <div className="min-w-[1000px]">
           {/* Ruler */}
-          <div className="grid grid-cols-[200px_1fr] items-center pb-2 border-b border-zinc-200 text-[10px] font-mono text-zinc-400">
-            <div className="font-medium text-zinc-500 uppercase tracking-wider">Aircraft</div>
-            <div className="relative h-5 flex items-center">
+          <div className="grid grid-cols-[220px_1fr] items-center pb-2 border-b border-slate-200 text-xs font-mono text-slate-500">
+            <div className="font-semibold text-slate-700 pl-1 uppercase tracking-wider text-[11px]">Aircraft &amp; Route</div>
+            <div className="relative h-6 flex items-center">
               {timeMarks.map(m => (
                 <div key={m} style={{ left: `${(m / maxMinutes) * 100}%` }} className="absolute -translate-x-1/2 flex flex-col items-center">
-                  <span className="font-medium">+{m}m</span>
-                  <span className="h-1.5 w-px bg-zinc-300" />
+                  <span className="text-[10px] font-bold text-slate-600">+{m}m</span>
+                  <span className="h-2 w-px bg-slate-300" />
                 </div>
               ))}
             </div>
           </div>
 
           {/* Flights */}
-          <div className="divide-y divide-zinc-100">
+          <div className="divide-y divide-slate-100">
             {filteredFlights.map(flight => {
               const baseDur = flight.baseline_duration_minutes;
               const optDur = flight.optimized_duration_minutes || baseDur;
               const saved = Math.max(0, baseDur - optDur);
               const activeLanes = computeNonOverlappingLanes(flight.tasks, isBaseMode);
-              const laneH = 34, laneGap = 5;
-              const trackH = Math.max(1, activeLanes.laneCount) * (laneH + laneGap) + 10;
+              const laneH = 36, laneGap = 6;
+              const trackH = Math.max(1, activeLanes.laneCount) * (laneH + laneGap) + 12;
+              const airlineBadge = AIRLINE_BADGES[flight.airline] || 'bg-slate-50 text-slate-700 border-slate-200';
 
               return (
-                <div key={flight.id} className="py-3">
+                <div key={flight.id} className="py-4 hover:bg-slate-50/60 transition-colors rounded-xl px-2">
                   {/* Flight Header */}
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="font-mono font-bold text-zinc-900">{flight.flight_number}</span>
-                      <span className="text-zinc-400">{flight.airline}</span>
-                      <span className="text-zinc-400">·</span>
-                      <span className="text-zinc-400 font-mono">{flight.gate}</span>
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-2">
+                    <div className="flex items-center space-x-2.5 flex-wrap">
+                      <span className="text-base font-extrabold text-slate-900 font-mono">{flight.flight_number}</span>
+                      <span className={`px-2 py-0.5 rounded text-xs font-bold border ${airlineBadge}`}>{flight.airline}</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium border border-slate-200">{flight.aircraft_model}</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-mono font-bold border border-blue-200">{flight.gate}</span>
                     </div>
-                    <div className="flex items-center gap-2 text-xs font-mono">
-                      <span className="text-zinc-400 line-through">{baseDur}m</span>
-                      <span className={`font-bold ${isBaseMode ? 'text-amber-700' : 'text-blue-700'}`}>{optDur}m</span>
-                      {saved > 0 && <span className="text-emerald-600 font-semibold">−{saved}m</span>}
+                    <div className="flex items-center space-x-3 text-xs">
+                      <span className="text-slate-500 font-medium">
+                        Target: <strong className="text-slate-800">{flight.target_turnaround_minutes}m</strong>
+                      </span>
+                      <span className="text-slate-400">|</span>
+                      <span className="text-slate-500 font-medium">
+                        Baseline: <span className="text-slate-400 line-through">{baseDur}m</span>
+                      </span>
+                      <span className="text-slate-400">|</span>
+                      <span className={`font-bold px-2 py-0.5 rounded border ${isBaseMode ? 'text-amber-800 bg-amber-50 border-amber-200' : 'text-blue-800 bg-blue-50 border-blue-200'}`}>
+                        {isBaseMode ? `Baseline: ${baseDur}m` : `Optimized: ${optDur}m`}
+                      </span>
+                      {saved > 0 && !isBaseMode && (
+                        <span className="px-2 py-0.5 rounded font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          -{saved}m ({(saved / baseDur * 100).toFixed(0)}%)
+                        </span>
+                      )}
                       <button
                         onClick={() => downloadFlightReport(flight.id, flight.flight_number)}
-                        className="ml-1 p-1 rounded hover:bg-zinc-100 transition-colors text-zinc-400 hover:text-zinc-700"
-                        title="Download PDF Report"
+                        className="flex items-center space-x-1 px-2.5 py-1 text-[11px] font-semibold rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 shadow-2xs transition-colors ml-1"
+                        title="Download individual turnaround report"
                       >
-                        <FileText className="w-3.5 h-3.5" />
+                        <FileText className="w-3.5 h-3.5 text-blue-600" />
+                        <span>PDF Report</span>
                       </button>
                     </div>
                   </div>
 
                   {/* Timeline Track */}
-                  <div className="grid grid-cols-[200px_1fr] gap-2">
-                    <div className="text-[11px] text-zinc-400 font-mono flex flex-col justify-center gap-0.5">
-                      <div className="flex justify-between"><span>Arrival</span><span className="text-zinc-600">{flight.actual_arrival}</span></div>
-                      <div className="flex justify-between"><span>Depart</span><span className="text-zinc-600">{flight.scheduled_departure}</span></div>
-                      <div className="text-[10px] text-zinc-400 mt-0.5">{activeLanes.laneCount} lane{activeLanes.laneCount > 1 ? 's' : ''}</div>
+                  <div className="grid grid-cols-[220px_1fr] items-center gap-3">
+                    <div className="text-xs text-slate-500 flex flex-col justify-center pr-2">
+                      <div className="flex items-center justify-between text-[11px] py-0.5"><span>Arrival:</span><strong className="text-slate-700 font-mono">{flight.actual_arrival}</strong></div>
+                      <div className="flex items-center justify-between text-[11px] py-0.5"><span>Departure:</span><strong className="text-slate-700 font-mono">{flight.scheduled_departure}</strong></div>
+                      <div className="text-[10px] text-blue-600 font-semibold mt-1">{activeLanes.laneCount} Parallel Lane{activeLanes.laneCount > 1 ? 's' : ''}</div>
                     </div>
 
-                    <div style={{ height: `${trackH}px` }} className="relative bg-zinc-50 rounded-lg border border-zinc-200 overflow-hidden">
+                    <div style={{ height: `${trackH}px` }} className="relative bg-slate-50/70 rounded-xl border border-slate-200 p-2 overflow-hidden shadow-inner">
                       {/* Grid lines */}
                       {timeMarks.map(m => (
-                        <div key={m} style={{ left: `${(m / maxMinutes) * 100}%` }} className="absolute top-0 bottom-0 w-px bg-zinc-200/60" />
+                        <div key={m} style={{ left: `${(m / maxMinutes) * 100}%` }} className="absolute top-0 bottom-0 w-px bg-slate-200/80 pointer-events-none" />
                       ))}
 
-                      {/* Tasks — single cohesive color based on viewMode */}
+                      {/* Tasks with Single Cohesive Color per mode */}
                       {flight.tasks.map(task => {
                         const shortName = TASK_SHORT[task.task_type] || task.name;
                         const startM = isBaseMode ? task.original_start : (task.optimized_start ?? task.original_start);
                         const leftPct = (startM / maxMinutes) * 100;
                         const widthPct = (task.duration_minutes / maxMinutes) * 100;
                         const laneIdx = activeLanes.taskLaneMap[task.id] || 0;
-                        const topPx = 5 + laneIdx * (laneH + laneGap);
+                        const topPx = 6 + laneIdx * (laneH + laneGap);
                         const isCritical = task.is_critical_path;
 
                         return (
                           <div
                             key={task.id}
-                            style={{ left: `${leftPct}%`, width: `${Math.max(4.5, widthPct)}%`, minWidth: '70px', top: `${topPx}px`, height: `${laneH}px` }}
+                            style={{ left: `${leftPct}%`, width: `${Math.max(4.5, widthPct)}%`, minWidth: '78px', top: `${topPx}px`, height: `${laneH}px` }}
                             onMouseEnter={() => setHoveredTask({ task, flight, isOriginal: isBaseMode })}
                             onMouseLeave={() => setHoveredTask(null)}
                             onClick={() => onSelectTaskForDelay?.(flight.id, task.id)}
-                            className={`absolute cursor-pointer rounded-md border transition-all flex items-center px-2 z-10 hover:z-30 hover:shadow-md hover:brightness-105 select-none ${activeStyle.bg} ${activeStyle.border} ${activeStyle.text} ${
-                              isCritical ? 'ring-2 ring-zinc-900 ring-offset-1' : ''
+                            className={`absolute cursor-pointer rounded-lg border transition-all flex items-center px-2 z-10 hover:z-30 hover:shadow-md hover:scale-[1.01] select-none ${activeStyle.bg} ${activeStyle.border} ${activeStyle.text} ${
+                              isCritical ? 'ring-2 ring-red-500 border-l-4 border-l-red-600' : ''
                             }`}
                           >
-                            <div className="flex items-center justify-between w-full overflow-hidden">
-                              <span className="font-bold text-xs truncate">{shortName}</span>
-                              <span className={`text-[10px] font-mono px-1 py-0.5 rounded font-bold ml-1.5 shrink-0 ${activeStyle.badge}`}>{task.duration_minutes}m</span>
-                              {isCritical && <span className="ml-1 shrink-0 text-xs text-yellow-300 drop-shadow-xs">★</span>}
+                            <div className="flex items-center justify-between w-full overflow-hidden pointer-events-none">
+                              <span className="font-extrabold text-xs truncate leading-tight tracking-tight">{shortName}</span>
+                              <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-black ml-1.5 shrink-0 ${activeStyle.badge}`}>{task.duration_minutes}m</span>
+                              {isCritical && <span className="text-yellow-300 font-black text-xs ml-1 shrink-0 drop-shadow-xs" title="Critical Path Task">★</span>}
                             </div>
                           </div>
                         );
@@ -253,41 +291,45 @@ export default function GanttChart({ flights = [], staff = [], equipment = [], i
         </div>
       </div>
 
-      {/* Hover Inspector */}
-      <div className="mt-3 p-3 rounded-lg bg-zinc-50 border border-zinc-200 min-h-[60px] flex items-center text-xs">
+      {/* Hover Inspector Card */}
+      <div className="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 min-h-[72px] flex items-center justify-between text-xs">
         {hoveredTask ? (
           <div className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-3">
-              <span className={`px-2 py-1 rounded font-mono font-bold text-[11px] text-white ${isBaseMode ? 'bg-amber-600' : 'bg-blue-600'}`}>
+            <div className="flex items-center space-x-4">
+              <div className={`p-2 rounded-lg font-bold font-mono text-sm shadow-xs text-white ${isBaseMode ? 'bg-amber-600' : 'bg-blue-600'}`}>
                 {hoveredTask.task.id}
-              </span>
+              </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-zinc-900">{hoveredTask.task.name}</span>
-                  <span className="text-zinc-400">·</span>
-                  <span className="text-zinc-600 font-mono">{hoveredTask.flight.flight_number}</span>
+                <div className="flex items-center space-x-2">
+                  <h4 className="font-bold text-slate-900 text-sm">{hoveredTask.task.name}</h4>
+                  <span className="text-slate-400">•</span>
+                  <span className="font-semibold text-blue-700">{hoveredTask.flight.flight_number} ({hoveredTask.flight.airline})</span>
                   {hoveredTask.task.is_critical_path && (
-                    <span className="text-[10px] font-medium text-amber-800 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
                       ★ Critical Path
                     </span>
                   )}
                 </div>
-                <div className="text-[11px] text-zinc-400 mt-0.5 font-mono">
-                  T+{hoveredTask.task.optimized_start ?? hoveredTask.task.original_start}m → T+{(hoveredTask.task.optimized_start ?? hoveredTask.task.original_start) + hoveredTask.task.duration_minutes}m
-                  &nbsp;· {hoveredTask.task.duration_minutes}m
-                  &nbsp;· {hoveredTask.task.required_skill.replace('_', ' ')}
+                <div className="flex items-center space-x-4 text-slate-600 mt-1 text-[11px]">
+                  <span>Timeline: <strong>{(hoveredTask.task.optimized_start ?? hoveredTask.task.original_start)} - {(hoveredTask.task.optimized_start ?? hoveredTask.task.original_start) + hoveredTask.task.duration_minutes}m</strong> (Duration: {hoveredTask.task.duration_minutes}m)</span>
+                  <span>•</span>
+                  <span>Precedence: {hoveredTask.task.dependencies.length > 0 ? hoveredTask.task.dependencies.join(', ') : 'Gate Arrival (Immediate)'}</span>
+                  <span>•</span>
+                  <span>Required Skill: {hoveredTask.task.required_skill.replace('_', ' ')}</span>
                 </div>
               </div>
             </div>
             <button
               onClick={() => onSelectTaskForDelay?.(hoveredTask.flight.id, hoveredTask.task.id)}
-              className="px-3 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors"
-            >Inject Delay</button>
+              className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs transition-colors shadow-xs"
+            >
+              Inject Disruption
+            </button>
           </div>
         ) : (
-          <div className="text-zinc-400 flex items-center gap-2 w-full justify-center">
-            <Clock className="w-3.5 h-3.5" />
-            <span>Hover over a task to inspect details</span>
+          <div className="text-slate-500 flex items-center space-x-2 w-full justify-center">
+            <Clock className="w-4 h-4 text-blue-500" />
+            <span>Hover over any turnaround activity bar to inspect assigned personnel, equipment, precedence, and duration details</span>
           </div>
         )}
       </div>
