@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import Navbar from './components/Navbar';
 import MetricsOverview from './components/MetricsOverview';
 import GanttChart from './components/GanttChart';
 import FlightList from './components/FlightList';
@@ -9,7 +8,20 @@ import ResourceUtil from './components/ResourceUtil';
 import SimulationModal from './components/SimulationModal';
 import ScheduleComparison from './components/ScheduleComparison';
 import { fetchState, runOptimization, injectDelay, toggleEquipmentOutage, resetToBaseline, downloadDecisionReport } from './api';
-import { Layers, Plane, AlertOctagon, Sparkles, Activity, CheckCircle2, AlertCircle, FileText } from 'lucide-react';
+import {
+  Layers, Plane, AlertOctagon, Sparkles, Activity, FileText,
+  Cpu, RefreshCw, AlertTriangle, ChevronDown, Download, X
+} from 'lucide-react';
+import { downloadFlightReport } from './api';
+
+const NAV_ITEMS = [
+  { key: 'GANTT', icon: Layers, label: 'Gantt Schedule' },
+  { key: 'COMPARISON', icon: FileText, label: 'Schedule Ledger' },
+  { key: 'FLIGHTS', icon: Plane, label: 'Active Aircraft' },
+  { key: 'BOTTLENECKS', icon: AlertOctagon, label: 'Bottlenecks' },
+  { key: 'RECOMMENDATIONS', icon: Sparkles, label: 'Recommendations' },
+  { key: 'RESOURCES', icon: Activity, label: 'Fleet & Crew' },
+];
 
 export default function App() {
   const [flights, setFlights] = useState([]);
@@ -20,18 +32,14 @@ export default function App() {
   const [metrics, setMetrics] = useState(null);
   const [isOptimized, setIsOptimized] = useState(false);
   const [isOptimizing, setIsOptimizing] = useState(false);
-  const [activeTab, setActiveTab] = useState('GANTT'); // 'GANTT', 'COMPARISON', 'FLIGHTS', 'BOTTLENECKS', 'RECOMMENDATIONS', 'RESOURCES'
+  const [activeTab, setActiveTab] = useState('GANTT');
   const [notification, setNotification] = useState(null);
-
-  // Simulation modal
   const [isSimModalOpen, setIsSimModalOpen] = useState(false);
   const [simTargetFlightId, setSimTargetFlightId] = useState(null);
   const [simTargetTaskId, setSimTargetTaskId] = useState(null);
+  const [isReportOpen, setIsReportOpen] = useState(false);
 
-  // Load state on mount
-  useEffect(() => {
-    loadInitialState();
-  }, []);
+  useEffect(() => { loadInitialState(); }, []);
 
   const loadInitialState = async () => {
     try {
@@ -45,9 +53,7 @@ export default function App() {
         setRecommendations(data.latest_optimization.recommendations || []);
         setIsOptimized(true);
       }
-    } catch (err) {
-      console.error('Error fetching state:', err);
-    }
+    } catch (err) { console.error('Error fetching state:', err); }
   };
 
   const handleRunOptimization = async () => {
@@ -55,42 +61,24 @@ export default function App() {
     setNotification(null);
     try {
       const res = await runOptimization(4.0);
-      setFlights(res.flights);
-      setStaff(res.staff);
-      setEquipment(res.equipment);
-      setBottlenecks(res.bottlenecks);
-      setRecommendations(res.recommendations);
-      setMetrics(res.metrics);
-      setIsOptimized(true);
-
+      setFlights(res.flights); setStaff(res.staff); setEquipment(res.equipment);
+      setBottlenecks(res.bottlenecks); setRecommendations(res.recommendations);
+      setMetrics(res.metrics); setIsOptimized(true);
       setNotification({
         type: 'success',
-        message: `CP-SAT Solver resolved schedule in ${res.solver_time_seconds}s. Total turnaround compressed by ${res.total_time_saved_minutes} minutes (-${res.metrics?.compression_percentage}%).`
+        message: `Solved in ${res.solver_time_seconds}s — ${res.total_time_saved_minutes} minutes recovered (−${res.metrics?.compression_percentage}%)`
       });
     } catch (err) {
-      console.error('Optimization error:', err);
-      setNotification({
-        type: 'error',
-        message: `Optimization failed: ${err.message}`
-      });
-    } finally {
-      setIsOptimizing(false);
-    }
+      setNotification({ type: 'error', message: `Failed: ${err.message}` });
+    } finally { setIsOptimizing(false); }
   };
 
   const handleReset = async () => {
     try {
-      await resetToBaseline();
-      await loadInitialState();
-      setIsOptimized(false);
-      setRecommendations([]);
-      setNotification({
-        type: 'info',
-        message: 'All aircraft turnarounds, crew rosters, and equipment assignments reset to baseline.'
-      });
-    } catch (err) {
-      console.error('Reset error:', err);
-    }
+      await resetToBaseline(); await loadInitialState();
+      setIsOptimized(false); setRecommendations([]);
+      setNotification({ type: 'info', message: 'Reset to baseline complete.' });
+    } catch (err) { console.error('Reset error:', err); }
   };
 
   const handleInjectDelay = async (flightId, taskId, delayMinutes) => {
@@ -98,22 +86,12 @@ export default function App() {
       setIsOptimizing(true);
       await injectDelay(flightId, taskId, delayMinutes);
       const res = await runOptimization(4.0);
-      setFlights(res.flights);
-      setStaff(res.staff);
-      setEquipment(res.equipment);
-      setBottlenecks(res.bottlenecks);
-      setRecommendations(res.recommendations);
-      setMetrics(res.metrics);
-      setIsOptimized(true);
-      setNotification({
-        type: 'warning',
-        message: `Injected +${delayMinutes}m delay to task. CP-SAT dynamically re-solved turnaround schedule!`
-      });
-    } catch (err) {
-      console.error('Re-solve error:', err);
-    } finally {
-      setIsOptimizing(false);
-    }
+      setFlights(res.flights); setStaff(res.staff); setEquipment(res.equipment);
+      setBottlenecks(res.bottlenecks); setRecommendations(res.recommendations);
+      setMetrics(res.metrics); setIsOptimized(true);
+      setNotification({ type: 'warning', message: `+${delayMinutes}m delay injected. Schedule re-solved.` });
+    } catch (err) { console.error(err); }
+    finally { setIsOptimizing(false); }
   };
 
   const handleToggleEquipment = async (equipmentId, newStatus) => {
@@ -121,216 +99,194 @@ export default function App() {
       setIsOptimizing(true);
       await toggleEquipmentOutage(equipmentId, newStatus);
       const res = await runOptimization(4.0);
-      setFlights(res.flights);
-      setStaff(res.staff);
-      setEquipment(res.equipment);
-      setBottlenecks(res.bottlenecks);
-      setRecommendations(res.recommendations);
-      setMetrics(res.metrics);
-      setIsOptimized(true);
+      setFlights(res.flights); setStaff(res.staff); setEquipment(res.equipment);
+      setBottlenecks(res.bottlenecks); setRecommendations(res.recommendations);
+      setMetrics(res.metrics); setIsOptimized(true);
       setNotification({
         type: newStatus === 'MAINTENANCE' ? 'error' : 'success',
         message: newStatus === 'MAINTENANCE'
-          ? `GSE unit ${equipmentId} OUTAGE simulated! Schedule dynamically re-solved with remaining fleet.`
-          : `GSE unit ${equipmentId} restored to service. Schedule re-optimized!`
+          ? `${equipmentId} outage simulated. Re-solved.`
+          : `${equipmentId} restored. Re-optimized.`
       });
-    } catch (err) {
-      console.error('Equipment toggle error:', err);
-    } finally {
-      setIsOptimizing(false);
-    }
+    } catch (err) { console.error(err); }
+    finally { setIsOptimizing(false); }
   };
 
   const handleOpenSimModalForTask = (flightId, taskId) => {
-    setSimTargetFlightId(flightId);
-    setSimTargetTaskId(taskId);
-    setIsSimModalOpen(true);
+    setSimTargetFlightId(flightId); setSimTargetTaskId(taskId); setIsSimModalOpen(true);
+  };
+
+  const flightList = flights && flights.length > 0 ? flights : [];
+
+  const handleDownload = (fId, fNum) => {
+    downloadFlightReport(fId, fNum);
+    setIsReportOpen(false);
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans">
-      {/* Top Navigation */}
-      <Navbar
-        flights={flights}
-        onOptimize={handleRunOptimization}
-        onReset={handleReset}
-        onDownloadReport={downloadDecisionReport}
-        onOpenSimModal={() => {
-          setSimTargetFlightId(null);
-          setSimTargetTaskId(null);
-          setIsSimModalOpen(true);
-        }}
-        isOptimizing={isOptimizing}
-        isOptimized={isOptimized}
-      />
+    <div className="min-h-screen bg-zinc-50 text-zinc-900 flex font-sans">
+      {/* ── Vertical Sidebar with Full Titles ── */}
+      <aside className="fixed top-0 left-0 h-screen w-56 bg-zinc-900 flex flex-col py-5 z-50 shadow-xl">
+        {/* Brand Header */}
+        <div className="flex items-center gap-3 px-4 mb-6">
+          <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center shrink-0 shadow-sm">
+            <Plane className="w-5 h-5 text-zinc-900 -rotate-45" />
+          </div>
+          <div>
+            <div className="text-sm font-bold text-white tracking-tight leading-none">AirOps AI</div>
+            <div className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider mt-1">AOCC Center</div>
+          </div>
+        </div>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 md:px-6 py-6">
-        {/* Banner Alert if any */}
-        {notification && (
-          <div className={`mb-5 p-3.5 rounded-xl border flex items-center justify-between text-xs animate-in fade-in shadow-xs ${
-            notification.type === 'success'
-              ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-              : notification.type === 'warning'
-              ? 'bg-amber-50 border-amber-300 text-amber-800'
-              : notification.type === 'error'
-              ? 'bg-red-50 border-red-300 text-red-800'
-              : 'bg-blue-50 border-blue-300 text-blue-800'
-          }`}>
-            <div className="flex items-center space-x-2.5">
-              {notification.type === 'success' && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
-              {notification.type === 'warning' && <AlertCircle className="w-4 h-4 text-amber-600" />}
-              {notification.type === 'error' && <AlertCircle className="w-4 h-4 text-red-600" />}
-              {notification.type === 'info' && <CheckCircle2 className="w-4 h-4 text-blue-600" />}
-              <span className="font-semibold font-sans">{notification.message}</span>
-            </div>
+        {/* Nav Items with Icons and Full Titles */}
+        <nav className="flex-1 flex flex-col gap-1 px-3">
+          {NAV_ITEMS.map(({ key, icon: Icon, label }) => (
             <button
-              onClick={() => setNotification(null)}
-              className="text-slate-400 hover:text-slate-700 text-xs font-mono px-2"
+              key={key}
+              onClick={() => setActiveTab(key)}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-all text-left ${
+                activeTab === key
+                  ? 'bg-white text-zinc-900 font-bold shadow-sm'
+                  : 'text-zinc-400 hover:text-white hover:bg-zinc-800'
+              }`}
             >
-              ✕
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="truncate">{label}</span>
+            </button>
+          ))}
+        </nav>
+
+        {/* Bottom Actions with Full Titles */}
+        <div className="flex flex-col gap-1 px-3 mt-auto pt-4 border-t border-zinc-800">
+          <button
+            onClick={() => { setSimTargetFlightId(null); setSimTargetTaskId(null); setIsSimModalOpen(true); }}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all text-left"
+          >
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>Simulate Outage</span>
+          </button>
+          <button
+            onClick={handleReset}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all text-left"
+          >
+            <RefreshCw className="w-4 h-4 shrink-0" />
+            <span>Reset Baseline</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* ── Main Content Area ── */}
+      <div className="ml-56 flex-1 flex flex-col min-h-screen">
+        {/* Top Bar */}
+        <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-sm border-b border-zinc-200 px-6 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <h1 className="text-base font-bold tracking-tight text-zinc-900">
+              {NAV_ITEMS.find(n => n.key === activeTab)?.label}
+            </h1>
+            <span className="text-[10px] font-mono tracking-wider text-zinc-400 uppercase">Live View</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Download Report Dropdown */}
+            <div className="relative">
+              <button
+                onClick={() => setIsReportOpen(!isReportOpen)}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 transition-all"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Reports</span>
+                <ChevronDown className="w-3 h-3" />
+              </button>
+              {isReportOpen && (
+                <div className="absolute right-0 mt-1 w-56 bg-white border border-zinc-200 rounded-lg shadow-lg py-1 z-50">
+                  <div className="px-3 py-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-400 border-b border-zinc-100">
+                    Flight Reports
+                  </div>
+                  {flightList.map(f => (
+                    <button
+                      key={f.id}
+                      onClick={() => handleDownload(f.id, f.flight_number)}
+                      className="w-full text-left px-3 py-2 text-xs hover:bg-zinc-50 flex items-center justify-between text-zinc-700"
+                    >
+                      <span className="font-mono font-medium">{f.flight_number}</span>
+                      <Download className="w-3 h-3 text-zinc-400" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Optimize Button */}
+            <button
+              onClick={handleRunOptimization}
+              disabled={isOptimizing}
+              className={`flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+                isOptimizing
+                  ? 'bg-zinc-100 text-zinc-500 cursor-wait'
+                  : 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs'
+              }`}
+            >
+              <Cpu className={`w-3.5 h-3.5 ${isOptimizing ? 'animate-spin' : ''}`} />
+              <span>{isOptimizing ? 'Solving...' : 'Optimize'}</span>
             </button>
           </div>
-        )}
+        </header>
 
-        {/* Global KPIs Row */}
-        <MetricsOverview
-          metrics={metrics}
-          bottlenecksCount={bottlenecks?.length || 0}
-          recommendationsCount={recommendations?.length || 0}
-          isOptimized={isOptimized}
-          onOptimize={handleRunOptimization}
-        />
-
-        {/* Navigation Tabs */}
-        <div className="flex items-center space-x-2 border-b border-slate-200 pb-3 mb-6 overflow-x-auto text-xs font-medium">
-          <button
-            onClick={() => setActiveTab('GANTT')}
-            className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${
-              activeTab === 'GANTT'
-                ? 'bg-blue-600 text-white font-bold shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold'
-            }`}
-          >
-            <Layers className="w-4 h-4" />
-            <span>Interactive Gantt Schedule</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('COMPARISON')}
-            className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${
-              activeTab === 'COMPARISON'
-                ? 'bg-blue-600 text-white font-bold shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold'
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            <span>Baseline vs. Optimized Ledger</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('FLIGHTS')}
-            className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${
-              activeTab === 'FLIGHTS'
-                ? 'bg-blue-600 text-white font-bold shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold'
-            }`}
-          >
-            <Plane className="w-4 h-4" />
-            <span>Active Aircraft ({flights?.length || 0})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('BOTTLENECKS')}
-            className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${
-              activeTab === 'BOTTLENECKS'
-                ? 'bg-blue-600 text-white font-bold shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold'
-            }`}
-          >
-            <AlertOctagon className="w-4 h-4" />
-            <span>Bottlenecks ({bottlenecks?.length || 0})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('RECOMMENDATIONS')}
-            className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${
-              activeTab === 'RECOMMENDATIONS'
-                ? 'bg-blue-600 text-white font-bold shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold'
-            }`}
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>Operational Recommendations ({recommendations?.length || 0})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('RESOURCES')}
-            className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${
-              activeTab === 'RESOURCES'
-                ? 'bg-blue-600 text-white font-bold shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold'
-            }`}
-          >
-            <Activity className="w-4 h-4" />
-            <span>Crew &amp; GSE Fleet Telemetry</span>
-          </button>
-        </div>
-
-        {/* Tab Content Display */}
-        <div className="space-y-6">
-          {activeTab === 'GANTT' && (
-            <GanttChart
-              flights={flights}
-              staff={staff}
-              equipment={equipment}
-              isOptimized={isOptimized}
-              onSelectTaskForDelay={handleOpenSimModalForTask}
-            />
+        {/* Content */}
+        <main className="flex-1 px-6 py-5 max-w-[1400px] w-full mx-auto">
+          {/* Notification */}
+          {notification && (
+            <div className={`mb-4 px-4 py-2.5 rounded-lg border flex items-center justify-between text-xs ${
+              notification.type === 'error'
+                ? 'bg-red-50 border-red-200 text-red-700'
+                : 'bg-zinc-50 border-zinc-200 text-zinc-700'
+            }`}>
+              <span className="font-medium">{notification.message}</span>
+              <button onClick={() => setNotification(null)} className="text-zinc-400 hover:text-zinc-700 ml-3">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
           )}
 
-          {activeTab === 'COMPARISON' && (
-            <ScheduleComparison
-              flights={flights}
-              metrics={metrics}
-              isOptimized={isOptimized}
-              onOptimize={handleRunOptimization}
-            />
-          )}
+          {/* KPIs */}
+          <MetricsOverview
+            metrics={metrics}
+            bottlenecksCount={bottlenecks?.length || 0}
+            recommendationsCount={recommendations?.length || 0}
+            isOptimized={isOptimized}
+            onOptimize={handleRunOptimization}
+          />
 
-          {activeTab === 'FLIGHTS' && (
-            <FlightList
-              flights={flights}
-              onSelectTaskForDelay={handleOpenSimModalForTask}
-            />
-          )}
+          {/* Active Tab Content */}
+          <div className="mt-5">
+            {activeTab === 'GANTT' && (
+              <GanttChart flights={flights} staff={staff} equipment={equipment} isOptimized={isOptimized} onSelectTaskForDelay={handleOpenSimModalForTask} />
+            )}
+            {activeTab === 'COMPARISON' && (
+              <ScheduleComparison flights={flights} metrics={metrics} isOptimized={isOptimized} onOptimize={handleRunOptimization} />
+            )}
+            {activeTab === 'FLIGHTS' && (
+              <FlightList flights={flights} onSelectTaskForDelay={handleOpenSimModalForTask} />
+            )}
+            {activeTab === 'BOTTLENECKS' && (
+              <BottleneckPanel bottlenecks={bottlenecks} onOptimize={handleRunOptimization} />
+            )}
+            {activeTab === 'RECOMMENDATIONS' && (
+              <Recommendations recommendations={recommendations} isOptimized={isOptimized} onOptimize={handleRunOptimization} />
+            )}
+            {activeTab === 'RESOURCES' && (
+              <ResourceUtil staff={staff} equipment={equipment} metrics={metrics} onToggleEquipment={handleToggleEquipment} />
+            )}
+          </div>
+        </main>
 
-          {activeTab === 'BOTTLENECKS' && (
-            <BottleneckPanel
-              bottlenecks={bottlenecks}
-              onOptimize={handleRunOptimization}
-            />
-          )}
+        {/* Footer */}
+        <footer className="border-t border-zinc-200 bg-white py-3 px-6 text-center text-[11px] text-zinc-400 font-mono">
+          AirOps · Google OR-Tools CP-SAT · FastAPI
+        </footer>
+      </div>
 
-          {activeTab === 'RECOMMENDATIONS' && (
-            <Recommendations
-              recommendations={recommendations}
-              isOptimized={isOptimized}
-              onOptimize={handleRunOptimization}
-            />
-          )}
-
-          {activeTab === 'RESOURCES' && (
-            <ResourceUtil
-              staff={staff}
-              equipment={equipment}
-              metrics={metrics}
-              onToggleEquipment={handleToggleEquipment}
-            />
-          )}
-        </div>
-      </main>
-
-      {/* Disruption / Delay Simulation Modal */}
+      {/* Simulation Modal */}
       <SimulationModal
         isOpen={isSimModalOpen}
         onClose={() => setIsSimModalOpen(false)}
@@ -342,11 +298,6 @@ export default function App() {
         preselectedFlightId={simTargetFlightId}
         preselectedTaskId={simTargetTaskId}
       />
-
-      {/* Footer */}
-      <footer className="mt-auto border-t border-slate-200 bg-white py-4 px-6 text-center text-xs text-slate-500 font-mono">
-        AirOps • Powered by Google OR-Tools CP-SAT Solver &amp; FastAPI • Airport Operations Control Center (AOCC)
-      </footer>
     </div>
   );
 }

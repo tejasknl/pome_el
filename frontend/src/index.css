@@ -4,45 +4,34 @@
 
 @layer base {
   body {
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #fafafa;
+    color: #18181b;
     overflow-x: hidden;
   }
 }
 
-/* Custom scrollbars - Light & Crisp */
+/* Minimal scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 4px;
+  height: 4px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
+  background: #d4d4d8;
+  border-radius: 2px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #a1a1aa;
 }
 
-/* Pulse radar effect */
-@keyframes radar-sweep {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+/* Critical path subtle pulse */
+@keyframes subtle-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
 }
 
-.radar-sweep {
-  animation: radar-sweep 4s linear infinite;
+.critical-pulse {
+  animation: subtle-pulse 2.5s infinite ease-in-out;
 }
-
-/* Critical path pulse glow */
-@keyframes critical-pulse {
-  0%, 100% { box-shadow: 0 0 4px rgba(220, 38, 38, 0.3); }
-  50% { box-shadow: 0 0 10px rgba(220, 38, 38, 0.6); }
-}
-
-.critical-glow {
-  animation: critical-pulse 2s infinite ease-in-out;
-}
-
