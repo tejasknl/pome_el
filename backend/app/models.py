@@ -42,6 +42,10 @@ class TurnaroundTask(BaseModel):
     status: str = "PENDING"   # PENDING, IN_PROGRESS, COMPLETED, DELAYED
     is_critical_path: bool = False
     slack_minutes: int = 0
+    # Stochastic & Robust Optimization fields (Idea 5)
+    variance_level: str = "LOW"       # LOW, MEDIUM, HIGH
+    duration_variance_minutes: int = 0 # Stochastic standard deviation / shock window
+    robust_buffer_minutes: int = 0    # Strategic buffer allocated to absorb shocks
 
 class Flight(BaseModel):
     id: str
@@ -58,6 +62,13 @@ class Flight(BaseModel):
     baseline_duration_minutes: int = 0
     optimized_duration_minutes: Optional[int] = None
     tasks: List[TurnaroundTask] = []
+    # Financial Cost-of-Delay fields (Idea 4)
+    delay_cost_per_minute: int = 150  # USD per minute of departure delay
+    connecting_passengers: int = 25   # Connecting passenger volume
+    baseline_delay_cost: int = 0      # Total USD baseline delay penalty
+    optimized_delay_cost: Optional[int] = None # Total USD optimized delay penalty
+    delay_cost_saved: int = 0         # Dollars saved by optimization
+    resilience_score: int = 0         # 0-100% schedule robustness against delay shocks
 
 class BottleneckItem(BaseModel):
     id: str

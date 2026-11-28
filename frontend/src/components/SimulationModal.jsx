@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { X, AlertTriangle, Clock, Wrench, Play, CheckCircle2 } from 'lucide-react';
+import { X, AlertTriangle, Clock, Play, CheckCircle2 } from 'lucide-react';
 
-export default function SimulationModal({ isOpen, onClose, flights, equipment, onInjectDelay, onToggleEquipment, onOptimize, preselectedFlightId, preselectedTaskId }) {
+export default function SimulationModal({ isOpen, onClose, flights = [], equipment = [], onInjectDelay, onToggleEquipment, onOptimize, preselectedFlightId, preselectedTaskId }) {
   if (!isOpen) return null;
 
   const [selectedFlightId, setSelectedFlightId] = useState(preselectedFlightId || flights[0]?.id || '');
@@ -13,7 +13,6 @@ export default function SimulationModal({ isOpen, onClose, flights, equipment, o
   const currentFlight = flights.find(f => f.id === selectedFlightId);
   const availableTasks = currentFlight ? currentFlight.tasks : [];
 
-  // Update selected task when flight changes
   const activeTaskId = selectedTaskId && availableTasks.some(t => t.id === selectedTaskId)
     ? selectedTaskId
     : availableTasks[0]?.id || '';
@@ -28,7 +27,7 @@ export default function SimulationModal({ isOpen, onClose, flights, equipment, o
       await onInjectDelay(selectedFlightId, activeTaskId, parseInt(delayMinutes, 10));
       setStatusMessage({
         type: 'success',
-        text: `Injected +${delayMinutes}m delay to task. Run optimizer to resolve critical path.`
+        text: `Injected +${delayMinutes}m delay to task. CP-SAT schedule re-solved dynamically!`
       });
     } catch (err) {
       setStatusMessage({ type: 'error', text: err.message });
@@ -38,30 +37,30 @@ export default function SimulationModal({ isOpen, onClose, flights, equipment, o
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-[#0f172a] border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative text-slate-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
+      <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative text-slate-800">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+          className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
         >
           <X className="w-5 h-5" />
         </button>
 
         <div className="flex items-center space-x-3 mb-4">
-          <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400">
+          <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-600">
             <AlertTriangle className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-white">Disruption & Delay Simulation Engine</h3>
-            <p className="text-xs text-slate-400">Test CP-SAT resilience under unexpected apron delays and equipment outages</p>
+            <h3 className="text-base font-bold text-slate-900">Apron Disruption &amp; Delay Simulator</h3>
+            <p className="text-xs text-slate-500">Inject unexpected operational delays to test schedule resilience and recovery</p>
           </div>
         </div>
 
         {statusMessage && (
           <div className={`p-3 rounded-xl mb-4 text-xs flex items-center space-x-2 ${
             statusMessage.type === 'success'
-              ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-800'
-              : 'bg-rose-950/80 text-rose-300 border border-rose-800'
+              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+              : 'bg-red-50 text-red-800 border border-red-200'
           }`}>
             <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
             <span>{statusMessage.text}</span>
@@ -70,42 +69,42 @@ export default function SimulationModal({ isOpen, onClose, flights, equipment, o
 
         <form onSubmit={handleInjectDelay} className="space-y-4">
           <div>
-            <label className="block text-xs font-mono text-slate-400 mb-1.5">Select Flight</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Select Aircraft</label>
             <select
               value={selectedFlightId}
               onChange={(e) => {
                 setSelectedFlightId(e.target.value);
                 setSelectedTaskId('');
               }}
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500"
+              className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
             >
               {flights.map(f => (
                 <option key={f.id} value={f.id}>
-                  {f.flight_number} - {f.aircraft_model} ({f.gate})
+                  {f.flight_number} - {f.airline} ({f.aircraft_model})
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-slate-400 mb-1.5">Select Turnaround Task</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Select Turnaround Activity</label>
             <select
               value={activeTaskId}
               onChange={(e) => setSelectedTaskId(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500"
+              className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
             >
               {availableTasks.map(t => (
                 <option key={t.id} value={t.id}>
-                  {t.name} (Current: {t.duration_minutes}m) {t.is_critical_path ? '★ [Critical Path]' : ''}
+                  {t.name} (Duration: {t.duration_minutes}m) {t.is_critical_path ? '★ [Critical Path]' : ''}
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-slate-400 mb-1.5 flex items-center justify-between">
-              <span>Added Delay (Minutes)</span>
-              <span className="text-amber-400 font-bold font-mono">+{delayMinutes} mins</span>
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center justify-between">
+              <span>Added Disruption Delay</span>
+              <span className="text-amber-700 font-bold font-mono">+{delayMinutes} mins</span>
             </label>
             <input
               type="range"
@@ -114,12 +113,12 @@ export default function SimulationModal({ isOpen, onClose, flights, equipment, o
               step="5"
               value={delayMinutes}
               onChange={(e) => setDelayMinutes(e.target.value)}
-              className="w-full accent-amber-400 bg-slate-800 h-2 rounded-lg cursor-pointer"
+              className="w-full accent-amber-500 bg-slate-200 h-2 rounded-lg cursor-pointer"
             />
-            <div className="flex justify-between text-[10px] text-slate-500 font-mono mt-1">
+            <div className="flex justify-between text-[10px] text-slate-400 font-mono mt-1">
               <span>+5m (Minor)</span>
               <span>+25m (Spill/Baggage Jam)</span>
-              <span>+45m (Major Refuel Delay)</span>
+              <span>+45m (Major Refuel Outage)</span>
             </div>
           </div>
 
@@ -127,10 +126,10 @@ export default function SimulationModal({ isOpen, onClose, flights, equipment, o
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex-1 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-bold transition-all flex items-center justify-center space-x-1.5"
+              className="flex-1 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold transition-all flex items-center justify-center space-x-1.5"
             >
-              <Clock className="w-4 h-4" />
-              <span>Apply Delay to Task</span>
+              <Clock className="w-4 h-4 text-amber-600" />
+              <span>Apply Delay &amp; Re-Solve</span>
             </button>
 
             <button
@@ -139,10 +138,10 @@ export default function SimulationModal({ isOpen, onClose, flights, equipment, o
                 await onOptimize();
                 onClose();
               }}
-              className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-bold shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center space-x-1.5"
+              className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center space-x-1.5"
             >
               <Play className="w-4 h-4" />
-              <span>Re-Solve with CP-SAT</span>
+              <span>Run CP-SAT Optimizer</span>
             </button>
           </div>
         </form>
@@ -150,4 +149,3 @@ export default function SimulationModal({ isOpen, onClose, flights, equipment, o
     </div>
   );
 }
-

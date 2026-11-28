@@ -50,10 +50,29 @@ class BottleneckAnalyzer:
         # Check time slices for concurrent demand exceeding supply
         time_slices = range(0, 180, 5) # 5-min intervals
         
-        # Equipment contention
+        # Equipment contention (excluding units currently in MAINTENANCE)
         eq_counts = {}
         for eq in self.equipment:
-            eq_counts[eq.type] = eq_counts.get(eq.type, 0) + 1
+            if eq.status != "MAINTENANCE":
+                eq_counts[eq.type] = eq_counts.get(eq.type, 0) + 1
+            else:
+                # Flag active maintenance outage as an urgent bottleneck alert
+                bottlenecks.append(BottleneckItem(
+                    id=f"BTN-{b_counter:03d}",
+                    flight_id="ALL",
+                    flight_number="Fleet Alert",
+                    task_id=eq.id,
+                    task_name=f"Equipment Outage: {eq.name}",
+                    bottleneck_type="EQUIPMENT_OUTAGE",
+                    severity="HIGH",
+                    description=(
+                        f"GSE Unit '{eq.name}' ({eq.id}) is offline under MAINTENANCE. "
+                        f"Operational {eq.type} capacity reduced, forcing turnaround tasks to queue."
+                    ),
+                    impact_minutes=25,
+                    contending_resources=[eq.id, eq.type]
+                ))
+                b_counter += 1
             
         all_tasks = [t for f in self.flights for t in f.tasks]
         

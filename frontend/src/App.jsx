@@ -7,8 +7,9 @@ import BottleneckPanel from './components/BottleneckPanel';
 import Recommendations from './components/Recommendations';
 import ResourceUtil from './components/ResourceUtil';
 import SimulationModal from './components/SimulationModal';
-import { fetchState, runOptimization, injectDelay, toggleEquipmentOutage, resetToBaseline } from './api';
-import { Layers, Plane, AlertOctagon, Sparkles, Activity, CheckCircle2, AlertCircle } from 'lucide-react';
+import ScheduleComparison from './components/ScheduleComparison';
+import { fetchState, runOptimization, injectDelay, toggleEquipmentOutage, resetToBaseline, downloadDecisionReport } from './api';
+import { Layers, Plane, AlertOctagon, Sparkles, Activity, CheckCircle2, AlertCircle, FileText } from 'lucide-react';
 
 export default function App() {
   const [flights, setFlights] = useState([]);
@@ -19,7 +20,7 @@ export default function App() {
   const [metrics, setMetrics] = useState(null);
   const [isOptimized, setIsOptimized] = useState(false);
   const [isOptimizing, setIsOptimizing] = useState(false);
-  const [activeTab, setActiveTab] = useState('GANTT'); // 'GANTT', 'FLIGHTS', 'BOTTLENECKS', 'RECOMMENDATIONS', 'RESOURCES'
+  const [activeTab, setActiveTab] = useState('GANTT'); // 'GANTT', 'COMPARISON', 'FLIGHTS', 'BOTTLENECKS', 'RECOMMENDATIONS', 'RESOURCES'
   const [notification, setNotification] = useState(null);
 
   // Simulation modal
@@ -93,30 +94,50 @@ export default function App() {
   };
 
   const handleInjectDelay = async (flightId, taskId, delayMinutes) => {
-    await injectDelay(flightId, taskId, delayMinutes);
-    const data = await fetchState();
-    setFlights(data.flights);
-    setBottlenecks(data.bottlenecks);
-    setMetrics(data.metrics);
-    setNotification({
-      type: 'warning',
-      message: `Injected +${delayMinutes}m delay. Re-running CP-SAT engine will dynamically reschedule downstream tasks.`
-    });
+    try {
+      setIsOptimizing(true);
+      await injectDelay(flightId, taskId, delayMinutes);
+      const res = await runOptimization(4.0);
+      setFlights(res.flights);
+      setStaff(res.staff);
+      setEquipment(res.equipment);
+      setBottlenecks(res.bottlenecks);
+      setRecommendations(res.recommendations);
+      setMetrics(res.metrics);
+      setIsOptimized(true);
+      setNotification({
+        type: 'warning',
+        message: `Injected +${delayMinutes}m delay to task. CP-SAT dynamically re-solved turnaround schedule!`
+      });
+    } catch (err) {
+      console.error('Re-solve error:', err);
+    } finally {
+      setIsOptimizing(false);
+    }
   };
 
   const handleToggleEquipment = async (equipmentId, newStatus) => {
     try {
+      setIsOptimizing(true);
       await toggleEquipmentOutage(equipmentId, newStatus);
-      const data = await fetchState();
-      setEquipment(data.equipment);
-      setBottlenecks(data.bottlenecks);
-      setMetrics(data.metrics);
+      const res = await runOptimization(4.0);
+      setFlights(res.flights);
+      setStaff(res.staff);
+      setEquipment(res.equipment);
+      setBottlenecks(res.bottlenecks);
+      setRecommendations(res.recommendations);
+      setMetrics(res.metrics);
+      setIsOptimized(true);
       setNotification({
-        type: 'warning',
-        message: `Equipment ${equipmentId} status changed to ${newStatus}.`
+        type: newStatus === 'MAINTENANCE' ? 'error' : 'success',
+        message: newStatus === 'MAINTENANCE'
+          ? `GSE unit ${equipmentId} OUTAGE simulated! Schedule dynamically re-solved with remaining fleet.`
+          : `GSE unit ${equipmentId} restored to service. Schedule re-optimized!`
       });
     } catch (err) {
       console.error('Equipment toggle error:', err);
+    } finally {
+      setIsOptimizing(false);
     }
   };
 
@@ -127,11 +148,13 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#080d1a] text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans">
       {/* Top Navigation */}
       <Navbar
+        flights={flights}
         onOptimize={handleRunOptimization}
         onReset={handleReset}
+        onDownloadReport={downloadDecisionReport}
         onOpenSimModal={() => {
           setSimTargetFlightId(null);
           setSimTargetTaskId(null);
@@ -144,25 +167,25 @@ export default function App() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 md:px-6 py-6">
         {/* Banner Alert if any */}
         {notification && (
-          <div className={`mb-5 p-3.5 rounded-xl border flex items-center justify-between text-xs animate-in fade-in ${
+          <div className={`mb-5 p-3.5 rounded-xl border flex items-center justify-between text-xs animate-in fade-in shadow-xs ${
             notification.type === 'success'
-              ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-200'
+              ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
               : notification.type === 'warning'
-              ? 'bg-amber-950/80 border-amber-500/50 text-amber-200'
+              ? 'bg-amber-50 border-amber-300 text-amber-800'
               : notification.type === 'error'
-              ? 'bg-rose-950/80 border-rose-500/50 text-rose-200'
-              : 'bg-cyan-950/80 border-cyan-500/50 text-cyan-200'
+              ? 'bg-red-50 border-red-300 text-red-800'
+              : 'bg-blue-50 border-blue-300 text-blue-800'
           }`}>
             <div className="flex items-center space-x-2.5">
-              {notification.type === 'success' && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
-              {notification.type === 'warning' && <AlertCircle className="w-4 h-4 text-amber-400" />}
-              {notification.type === 'error' && <AlertCircle className="w-4 h-4 text-rose-400" />}
-              {notification.type === 'info' && <CheckCircle2 className="w-4 h-4 text-cyan-400" />}
-              <span className="font-medium font-sans">{notification.message}</span>
+              {notification.type === 'success' && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
+              {notification.type === 'warning' && <AlertCircle className="w-4 h-4 text-amber-600" />}
+              {notification.type === 'error' && <AlertCircle className="w-4 h-4 text-red-600" />}
+              {notification.type === 'info' && <CheckCircle2 className="w-4 h-4 text-blue-600" />}
+              <span className="font-semibold font-sans">{notification.message}</span>
             </div>
             <button
               onClick={() => setNotification(null)}
-              className="text-slate-400 hover:text-white text-xs font-mono px-2"
+              className="text-slate-400 hover:text-slate-700 text-xs font-mono px-2"
             >
               ✕
             </button>
@@ -179,13 +202,13 @@ export default function App() {
         />
 
         {/* Navigation Tabs */}
-        <div className="flex items-center space-x-2 border-b border-slate-800 pb-3 mb-6 overflow-x-auto text-xs font-medium">
+        <div className="flex items-center space-x-2 border-b border-slate-200 pb-3 mb-6 overflow-x-auto text-xs font-medium">
           <button
             onClick={() => setActiveTab('GANTT')}
             className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${
               activeTab === 'GANTT'
-                ? 'bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-300 border border-cyan-500/40 font-bold shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                ? 'bg-blue-600 text-white font-bold shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold'
             }`}
           >
             <Layers className="w-4 h-4" />
@@ -193,23 +216,35 @@ export default function App() {
           </button>
 
           <button
+            onClick={() => setActiveTab('COMPARISON')}
+            className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${
+              activeTab === 'COMPARISON'
+                ? 'bg-blue-600 text-white font-bold shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold'
+            }`}
+          >
+            <FileText className="w-4 h-4" />
+            <span>Baseline vs. Optimized Ledger</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab('FLIGHTS')}
             className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${
               activeTab === 'FLIGHTS'
-                ? 'bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-300 border border-cyan-500/40 font-bold shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                ? 'bg-blue-600 text-white font-bold shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold'
             }`}
           >
             <Plane className="w-4 h-4" />
-            <span>Active Flights ({flights?.length || 0})</span>
+            <span>Active Aircraft ({flights?.length || 0})</span>
           </button>
 
           <button
             onClick={() => setActiveTab('BOTTLENECKS')}
             className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${
               activeTab === 'BOTTLENECKS'
-                ? 'bg-gradient-to-r from-amber-500/20 to-rose-500/20 text-amber-300 border border-amber-500/40 font-bold shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                ? 'bg-blue-600 text-white font-bold shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold'
             }`}
           >
             <AlertOctagon className="w-4 h-4" />
@@ -220,24 +255,24 @@ export default function App() {
             onClick={() => setActiveTab('RECOMMENDATIONS')}
             className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${
               activeTab === 'RECOMMENDATIONS'
-                ? 'bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 text-emerald-300 border border-emerald-500/40 font-bold shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                ? 'bg-blue-600 text-white font-bold shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold'
             }`}
           >
             <Sparkles className="w-4 h-4" />
-            <span>AI Recommendations ({recommendations?.length || 0})</span>
+            <span>Operational Recommendations ({recommendations?.length || 0})</span>
           </button>
 
           <button
             onClick={() => setActiveTab('RESOURCES')}
             className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${
               activeTab === 'RESOURCES'
-                ? 'bg-gradient-to-r from-purple-500/20 to-blue-500/20 text-purple-300 border border-purple-500/40 font-bold shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                ? 'bg-blue-600 text-white font-bold shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-semibold'
             }`}
           >
             <Activity className="w-4 h-4" />
-            <span>Crew & Equipment Fleet</span>
+            <span>Crew &amp; GSE Fleet Telemetry</span>
           </button>
         </div>
 
@@ -250,6 +285,15 @@ export default function App() {
               equipment={equipment}
               isOptimized={isOptimized}
               onSelectTaskForDelay={handleOpenSimModalForTask}
+            />
+          )}
+
+          {activeTab === 'COMPARISON' && (
+            <ScheduleComparison
+              flights={flights}
+              metrics={metrics}
+              isOptimized={isOptimized}
+              onOptimize={handleRunOptimization}
             />
           )}
 
@@ -300,10 +344,9 @@ export default function App() {
       />
 
       {/* Footer */}
-      <footer className="mt-auto border-t border-slate-900 bg-[#060a14] py-4 px-6 text-center text-xs text-slate-500 font-mono">
-        AirOps AI • Powered by Google OR-Tools CP-SAT Solver & FastAPI • Real-Time Airport Operations Control Center (AOCC)
+      <footer className="mt-auto border-t border-slate-200 bg-white py-4 px-6 text-center text-xs text-slate-500 font-mono">
+        AirOps • Powered by Google OR-Tools CP-SAT Solver &amp; FastAPI • Airport Operations Control Center (AOCC)
       </footer>
     </div>
   );
 }
-

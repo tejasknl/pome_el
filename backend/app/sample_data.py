@@ -160,7 +160,6 @@ def get_initial_equipment() -> List[EquipmentItem]:
         EquipmentItem(id="BL-01", name="Belt Loader North-1", type="BELT_LOADER", capacity=1),
         EquipmentItem(id="BL-02", name="Belt Loader North-2", type="BELT_LOADER", capacity=1),
         EquipmentItem(id="BL-03", name="Belt Loader South-1", type="BELT_LOADER", capacity=1),
-        EquipmentItem(id="BL-04", name="Belt Loader South-2", type="BELT_LOADER", capacity=1),
         EquipmentItem(id="FT-01", name="Hydrant Fuel Dispenser A", type="FUEL_TRUCK", capacity=1),
         EquipmentItem(id="FT-02", name="Jet-A1 Fuel Bowser B", type="FUEL_TRUCK", capacity=1),
         EquipmentItem(id="CT-01", name="Catering Hi-Lift Alpha", type="CATERING_TRUCK", capacity=1),
@@ -310,7 +309,7 @@ def get_initial_flights() -> List[Flight]:
             required_skill="RAMP_OPERATIONS",
             required_staff_count=1,
             required_equipment_type="PUSHBACK_TUG",
-            dependencies=["AI202-T06", "AI202-T07", "AI202-T08"],
+            dependencies=["AI202-T04", "AI202-T06", "AI202-T07", "AI202-T08"],
             can_parallelize_with=[],
             original_start=125,
             original_end=135,
@@ -434,7 +433,7 @@ def get_initial_flights() -> List[Flight]:
             required_skill="RAMP_OPERATIONS",
             required_staff_count=1,
             required_equipment_type="PUSHBACK_TUG",
-            dependencies=["6E504-T05", "6E504-T06", "6E504-T07"],
+            dependencies=["6E504-T04", "6E504-T05", "6E504-T06", "6E504-T07"],
             can_parallelize_with=[],
             original_start=75,
             original_end=80,
@@ -442,10 +441,10 @@ def get_initial_flights() -> List[Flight]:
         ),
     ]
 
-    # Flight 3: BA-138 (Airbus A350-900, Widebody)
+    # Flight 3: UK-814 (Vistara, Boeing 787-9 Dreamliner)
     f3_tasks = [
         TurnaroundTask(
-            id="BA138-T01",
+            id="UK814-T01",
             flight_id="FL-03",
             name="Widebody Debarkation",
             task_type="DEBARKATION",
@@ -460,7 +459,7 @@ def get_initial_flights() -> List[Flight]:
             status="COMPLETED"
         ),
         TurnaroundTask(
-            id="BA138-T02",
+            id="UK814-T02",
             flight_id="FL-03",
             name="Containerized Baggage Offload (ULD)",
             task_type="BAGGAGE_UNLOAD",
@@ -475,7 +474,7 @@ def get_initial_flights() -> List[Flight]:
             status="PENDING"
         ),
         TurnaroundTask(
-            id="BA138-T03",
+            id="UK814-T03",
             flight_id="FL-03",
             name="Cabin Disinfection & Seatback Reset",
             task_type="CABIN_CLEANING",
@@ -483,14 +482,14 @@ def get_initial_flights() -> List[Flight]:
             required_skill="CABIN_SERVICES",
             required_staff_count=2,
             required_equipment_type="CLEANING_CART",
-            dependencies=["BA138-T01"],
+            dependencies=["UK814-T01"],
             can_parallelize_with=["BAGGAGE_UNLOAD", "REFUELING"],
             original_start=60,
             original_end=85,
             status="PENDING"
         ),
         TurnaroundTask(
-            id="BA138-T04",
+            id="UK814-T04",
             flight_id="FL-03",
             name="Long-Haul Jet Fuel Uplift",
             task_type="REFUELING",
@@ -505,7 +504,7 @@ def get_initial_flights() -> List[Flight]:
             status="PENDING"
         ),
         TurnaroundTask(
-            id="BA138-T05",
+            id="UK814-T05",
             flight_id="FL-03",
             name="Full Galley Catering Restock",
             task_type="CATERING",
@@ -513,14 +512,14 @@ def get_initial_flights() -> List[Flight]:
             required_skill="CATERING_LOGISTICS",
             required_staff_count=1,
             required_equipment_type="CATERING_TRUCK",
-            dependencies=["BA138-T01"],
+            dependencies=["UK814-T01"],
             can_parallelize_with=["CABIN_CLEANING", "REFUELING"],
             original_start=60,
             original_end=85,
             status="PENDING"
         ),
         TurnaroundTask(
-            id="BA138-T06",
+            id="UK814-T06",
             flight_id="FL-03",
             name="AME Avionics & Airframe Inspection",
             task_type="MAINTENANCE_INSPECTION",
@@ -535,7 +534,7 @@ def get_initial_flights() -> List[Flight]:
             status="COMPLETED"
         ),
         TurnaroundTask(
-            id="BA138-T07",
+            id="UK814-T07",
             flight_id="FL-03",
             name="Outbound Cargo & Baggage ULD Loading",
             task_type="BAGGAGE_LOAD",
@@ -543,14 +542,14 @@ def get_initial_flights() -> List[Flight]:
             required_skill="BAGGAGE_HANDLING",
             required_staff_count=1,
             required_equipment_type="BELT_LOADER",
-            dependencies=["BA138-T02"],
+            dependencies=["UK814-T02"],
             can_parallelize_with=["BOARDING"],
             original_start=115,
             original_end=140,
             status="PENDING"
         ),
         TurnaroundTask(
-            id="BA138-T08",
+            id="UK814-T08",
             flight_id="FL-03",
             name="Passenger Boarding (Zone 1-4)",
             task_type="BOARDING",
@@ -558,14 +557,14 @@ def get_initial_flights() -> List[Flight]:
             required_skill="PASSENGER_SERVICES",
             required_staff_count=1,
             required_equipment_type="JETBRIDGE",
-            dependencies=["BA138-T03", "BA138-T05"],
+            dependencies=["UK814-T03", "UK814-T05"],
             can_parallelize_with=["BAGGAGE_LOAD"],
             original_start=115,
             original_end=140,
             status="PENDING"
         ),
         TurnaroundTask(
-            id="BA138-T09",
+            id="UK814-T09",
             flight_id="FL-03",
             name="Heavy Tug Pushback & Pin Removal",
             task_type="PUSHBACK_PREP",
@@ -573,7 +572,7 @@ def get_initial_flights() -> List[Flight]:
             required_skill="RAMP_OPERATIONS",
             required_staff_count=1,
             required_equipment_type="PUSHBACK_TUG",
-            dependencies=["BA138-T06", "BA138-T07", "BA138-T08"],
+            dependencies=["UK814-T04", "UK814-T06", "UK814-T07", "UK814-T08"],
             can_parallelize_with=[],
             original_start=140,
             original_end=150,
@@ -581,130 +580,130 @@ def get_initial_flights() -> List[Flight]:
         ),
     ]
 
-    # Flight 4: LH-760 (Boeing 777-300ER, Heavy Widebody)
+    # Flight 4: QP-1302 (Akasa Air, Boeing 737 MAX 8)
     f4_tasks = [
         TurnaroundTask(
-            id="LH760-T01",
+            id="QP1302-T01",
             flight_id="FL-04",
-            name="Passenger Debarkation 2-Door",
+            name="Passenger Debarkation",
             task_type="DEBARKATION",
-            duration_minutes=20,
+            duration_minutes=15,
             required_skill="PASSENGER_SERVICES",
             required_staff_count=1,
             required_equipment_type="JETBRIDGE",
             dependencies=[],
             can_parallelize_with=["BAGGAGE_UNLOAD"],
             original_start=0,
-            original_end=20,
+            original_end=15,
             status="COMPLETED"
         ),
         TurnaroundTask(
-            id="LH760-T02",
+            id="QP1302-T02",
             flight_id="FL-04",
-            name="Heavy Hold Baggage & Cargo Unload",
+            name="Inbound Baggage & Cargo Offload",
             task_type="BAGGAGE_UNLOAD",
-            duration_minutes=25,
+            duration_minutes=20,
             required_skill="BAGGAGE_HANDLING",
             required_staff_count=1,
             required_equipment_type="BELT_LOADER",
             dependencies=[],
             can_parallelize_with=["DEBARKATION", "CABIN_CLEANING"],
-            original_start=20,
-            original_end=45,
+            original_start=15,
+            original_end=35,
             status="IN_PROGRESS"
         ),
         TurnaroundTask(
-            id="LH760-T03",
+            id="QP1302-T03",
             flight_id="FL-04",
-            name="Deep Cabin Cleaning & Amenities",
+            name="Cabin Tidy & Sanitization",
             task_type="CABIN_CLEANING",
-            duration_minutes=25,
+            duration_minutes=15,
             required_skill="CABIN_SERVICES",
             required_staff_count=2,
             required_equipment_type="CLEANING_CART",
-            dependencies=["LH760-T01"],
+            dependencies=["QP1302-T01"],
             can_parallelize_with=["BAGGAGE_UNLOAD", "REFUELING"],
-            original_start=45,
-            original_end=70,
+            original_start=35,
+            original_end=50,
             status="PENDING"
         ),
         TurnaroundTask(
-            id="LH760-T04",
+            id="QP1302-T04",
             flight_id="FL-04",
-            name="Long-Range Dual-Hose Refueling",
+            name="Pressure Refueling Uplift",
             task_type="REFUELING",
-            duration_minutes=30,
+            duration_minutes=20,
             required_skill="REFUELING_CERTIFIED",
             required_staff_count=1,
             required_equipment_type="FUEL_TRUCK",
             dependencies=[],
             can_parallelize_with=["CABIN_CLEANING", "BAGGAGE_UNLOAD", "CATERING"],
-            original_start=70,
-            original_end=100,
-            status="PENDING"
-        ),
-        TurnaroundTask(
-            id="LH760-T05",
-            flight_id="FL-04",
-            name="First/Business/Economy Catering Restock",
-            task_type="CATERING",
-            duration_minutes=25,
-            required_skill="CATERING_LOGISTICS",
-            required_staff_count=1,
-            required_equipment_type="CATERING_TRUCK",
-            dependencies=["LH760-T01"],
-            can_parallelize_with=["CABIN_CLEANING", "REFUELING"],
-            original_start=45,
+            original_start=50,
             original_end=70,
             status="PENDING"
         ),
         TurnaroundTask(
-            id="LH760-T06",
+            id="QP1302-T05",
             flight_id="FL-04",
-            name="Transit Engineering & Engine Check",
+            name="Cafe & Buy-on-Board Catering Restock",
+            task_type="CATERING",
+            duration_minutes=15,
+            required_skill="CATERING_LOGISTICS",
+            required_staff_count=1,
+            required_equipment_type="CATERING_TRUCK",
+            dependencies=["QP1302-T01"],
+            can_parallelize_with=["CABIN_CLEANING", "REFUELING"],
+            original_start=35,
+            original_end=50,
+            status="PENDING"
+        ),
+        TurnaroundTask(
+            id="QP1302-T06",
+            flight_id="FL-04",
+            name="Transit Engineering & Pre-Flight Inspection",
             task_type="MAINTENANCE_INSPECTION",
-            duration_minutes=20,
+            duration_minutes=15,
             required_skill="AIRCRAFT_MAINTENANCE",
             required_staff_count=1,
             required_equipment_type=None,
             dependencies=[],
             can_parallelize_with=["CABIN_CLEANING", "CATERING", "REFUELING"],
             original_start=10,
-            original_end=30,
+            original_end=25,
             status="COMPLETED"
         ),
         TurnaroundTask(
-            id="LH760-T07",
+            id="QP1302-T07",
             flight_id="FL-04",
-            name="Cargo & Outbound Baggage Loading",
+            name="Outbound Baggage Loading",
             task_type="BAGGAGE_LOAD",
-            duration_minutes=25,
+            duration_minutes=20,
             required_skill="BAGGAGE_HANDLING",
             required_staff_count=1,
             required_equipment_type="BELT_LOADER",
-            dependencies=["LH760-T02"],
+            dependencies=["QP1302-T02"],
             can_parallelize_with=["BOARDING"],
-            original_start=100,
-            original_end=125,
+            original_start=70,
+            original_end=90,
             status="PENDING"
         ),
         TurnaroundTask(
-            id="LH760-T08",
+            id="QP1302-T08",
             flight_id="FL-04",
-            name="Priority & General Passenger Boarding",
+            name="Passenger Boarding",
             task_type="BOARDING",
-            duration_minutes=30,
+            duration_minutes=20,
             required_skill="PASSENGER_SERVICES",
             required_staff_count=1,
             required_equipment_type="JETBRIDGE",
-            dependencies=["LH760-T03", "LH760-T05"],
+            dependencies=["QP1302-T03", "QP1302-T05"],
             can_parallelize_with=["BAGGAGE_LOAD"],
-            original_start=100,
-            original_end=130,
+            original_start=70,
+            original_end=90,
             status="PENDING"
         ),
         TurnaroundTask(
-            id="LH760-T09",
+            id="QP1302-T09",
             flight_id="FL-04",
             name="Pushback Operations & Taxi Handover",
             task_type="PUSHBACK_PREP",
@@ -712,10 +711,10 @@ def get_initial_flights() -> List[Flight]:
             required_skill="RAMP_OPERATIONS",
             required_staff_count=1,
             required_equipment_type="PUSHBACK_TUG",
-            dependencies=["LH760-T06", "LH760-T07", "LH760-T08"],
+            dependencies=["QP1302-T04", "QP1302-T06", "QP1302-T07", "QP1302-T08"],
             can_parallelize_with=[],
-            original_start=130,
-            original_end=140,
+            original_start=90,
+            original_end=100,
             status="PENDING"
         ),
     ]
@@ -836,7 +835,7 @@ def get_initial_flights() -> List[Flight]:
             required_skill="RAMP_OPERATIONS",
             required_staff_count=1,
             required_equipment_type="PUSHBACK_TUG",
-            dependencies=["SG819-T05", "SG819-T06", "SG819-T07"],
+            dependencies=["SG819-T04", "SG819-T05", "SG819-T06", "SG819-T07"],
             can_parallelize_with=[],
             original_start=105,
             original_end=113,
@@ -844,7 +843,7 @@ def get_initial_flights() -> List[Flight]:
         ),
     ]
 
-    return [
+    flights = [
         Flight(
             id="FL-01",
             flight_number="AI-202",
@@ -858,6 +857,8 @@ def get_initial_flights() -> List[Flight]:
             target_turnaround_minutes=60,
             current_status="IN_TURNAROUND",
             baseline_duration_minutes=135,
+            delay_cost_per_minute=320,
+            connecting_passengers=85,
             tasks=f1_tasks
         ),
         Flight(
@@ -873,13 +874,15 @@ def get_initial_flights() -> List[Flight]:
             target_turnaround_minutes=35,
             current_status="IN_TURNAROUND",
             baseline_duration_minutes=80,
+            delay_cost_per_minute=95,
+            connecting_passengers=18,
             tasks=f2_tasks
         ),
         Flight(
             id="FL-03",
-            flight_number="BA-138",
-            airline="British Airways",
-            aircraft_model="Airbus A350-900",
+            flight_number="UK-814",
+            airline="Vistara",
+            aircraft_model="Boeing 787-9 Dreamliner",
             aircraft_type="Widebody",
             gate="Gate C2",
             scheduled_arrival="14:20",
@@ -888,21 +891,25 @@ def get_initial_flights() -> List[Flight]:
             target_turnaround_minutes=65,
             current_status="AT_RISK",
             baseline_duration_minutes=150,
+            delay_cost_per_minute=380,
+            connecting_passengers=135,
             tasks=f3_tasks
         ),
         Flight(
             id="FL-04",
-            flight_number="LH-760",
-            airline="Lufthansa",
-            aircraft_model="Boeing 777-300ER",
-            aircraft_type="Widebody",
+            flight_number="QP-1302",
+            airline="Akasa Air",
+            aircraft_model="Boeing 737 MAX 8",
+            aircraft_type="Narrowbody",
             gate="Gate C7",
             scheduled_arrival="14:00",
             actual_arrival="14:05",
-            scheduled_departure="15:20",
-            target_turnaround_minutes=70,
+            scheduled_departure="15:00",
+            target_turnaround_minutes=45,
             current_status="DELAYED",
-            baseline_duration_minutes=140,
+            baseline_duration_minutes=100,
+            delay_cost_per_minute=180,
+            connecting_passengers=45,
             tasks=f4_tasks
         ),
         Flight(
@@ -918,7 +925,34 @@ def get_initial_flights() -> List[Flight]:
             target_turnaround_minutes=40,
             current_status="ON_TIME",
             baseline_duration_minutes=113,
+            delay_cost_per_minute=80,
+            connecting_passengers=12,
             tasks=f5_tasks
         ),
     ]
+
+    task_variance_map = {
+        "REFUELING": ("HIGH", 6),
+        "BAGGAGE_UNLOAD": ("HIGH", 5),
+        "BAGGAGE_LOAD": ("HIGH", 5),
+        "BOARDING": ("MEDIUM", 4),
+        "CABIN_CLEANING": ("MEDIUM", 3),
+        "CATERING": ("MEDIUM", 3),
+        "DEBARKATION": ("LOW", 1),
+        "MAINTENANCE_INSPECTION": ("LOW", 1),
+        "PUSHBACK_PREP": ("LOW", 1),
+    }
+
+    for flight in flights:
+        for task in flight.tasks:
+            var_level, var_mins = task_variance_map.get(task.task_type, ("LOW", 1))
+            task.variance_level = var_level
+            task.duration_variance_minutes = var_mins
+        
+        base_delay_mins = max(0, flight.baseline_duration_minutes - flight.target_turnaround_minutes)
+        conn_risk = (flight.connecting_passengers * 150) if base_delay_mins > 15 else 0
+        flight.baseline_delay_cost = base_delay_mins * flight.delay_cost_per_minute + conn_risk
+        flight.resilience_score = 22 # Baseline fragile schedule
+
+    return flights
 
