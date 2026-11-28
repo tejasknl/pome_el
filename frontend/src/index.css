@@ -10,37 +10,28 @@
   }
 }
 
-/* Custom scrollbars */
+/* Custom scrollbars - clear and easily scrollable horizontally and vertically */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 9px;
 }
 ::-webkit-scrollbar-track {
   background: #f1f5f9;
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
 
-/* Gantt horizontal scrollbar */
-.gantt-scroll-container::-webkit-scrollbar {
-  height: 10px;
-}
-.gantt-scroll-container::-webkit-scrollbar-track {
-  background: #e2e8f0;
-  border-radius: 6px;
-}
-.gantt-scroll-container::-webkit-scrollbar-thumb {
-  background: #94a3b8;
-  border-radius: 6px;
-  border: 2px solid #e2e8f0;
-}
-.gantt-scroll-container::-webkit-scrollbar-thumb:hover {
-  background: #2563eb;
+/* Horizontal scroll styling */
+.horizontal-scroll-container {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 #f1f5f9;
 }
 
 /* Critical path subtle pulse */

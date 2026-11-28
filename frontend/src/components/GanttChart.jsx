@@ -2,21 +2,21 @@ import React, { useState, useMemo } from 'react';
 import { Clock, ZoomIn, ZoomOut, FileText, Layers, ArrowLeftRight } from 'lucide-react';
 import { downloadFlightReport } from '../api';
 
-// ─── Single distinct color per view mode (no black, no white) ───
-// Optimized Operations = Electric Royal Blue (bg-blue-600)
-// Baseline Operations  = Warm Golden Amber (bg-amber-600)
-const OPT_STYLE  = {
-  bg: 'bg-blue-600 hover:bg-blue-700',
-  border: 'border-blue-700',
+// ─── Single unified color per mode (No royal blue, no amber, no black/white) ───
+// Optimized Operations = Deep Oceanic Teal
+// Baseline Operations  = Refined Neutral Slate
+const OPT_STYLE = {
+  bg: 'bg-teal-600 hover:bg-teal-700',
+  border: 'border-teal-700',
   text: 'text-white',
-  badge: 'bg-blue-800 text-blue-100',
+  badge: 'bg-teal-800 text-teal-100',
 };
 
 const BASE_STYLE = {
-  bg: 'bg-amber-600 hover:bg-amber-700',
-  border: 'border-amber-700',
+  bg: 'bg-slate-600 hover:bg-slate-700',
+  border: 'border-slate-700',
   text: 'text-white',
-  badge: 'bg-amber-800 text-amber-100',
+  badge: 'bg-slate-800 text-slate-100',
 };
 
 const TASK_SHORT = {
@@ -39,9 +39,10 @@ const AIRLINE_BADGES = {
   'SpiceJet': 'bg-rose-50 text-rose-700 border-rose-200',
 };
 
-// Fixed timeline horizon of 180 minutes: accommodates all baseline and optimized turnaround activities with buffer
-const TIMELINE_TOTAL_MINUTES = 180;
-const TIME_MARKS = [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180];
+// Fixed full horizon: all baseline and optimized tasks finish by 150m.
+// 165m guarantees that every task fits with zero overflow past 100%.
+const TIMELINE_TOTAL_MINUTES = 165;
+const TIME_MARKS = [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165];
 
 function computeNonOverlappingLanes(tasks, isOriginal = false) {
   const sorted = [...tasks].sort((a, b) => {
@@ -66,14 +67,11 @@ function computeNonOverlappingLanes(tasks, isOriginal = false) {
 export default function GanttChart({ flights = [], staff = [], equipment = [], isOptimized, onSelectTaskForDelay }) {
   const [selectedFlightId, setSelectedFlightId] = useState('ALL');
   const [viewMode, setViewMode] = useState('OPTIMIZED');
-  const [scale, setScale] = useState('1.0x'); // '1.0x' or '1.6x'
-  const isZoomed = scale === '1.6x';
+  const [isZoomed, setIsZoomed] = useState(false); // false = Fit (1x), true = Wide (1.8x with sideways scrolling)
   const [hoveredTask, setHoveredTask] = useState(null);
 
   const filteredFlights = selectedFlightId === 'ALL' ? flights : flights.filter(f => f.id === selectedFlightId);
-
   const isBaseMode = viewMode === 'BASELINE';
-  // Pick active single color theme based on current mode
   const activeStyle = isBaseMode ? BASE_STYLE : OPT_STYLE;
 
   return (
@@ -134,6 +132,13 @@ export default function GanttChart({ flights = [], staff = [], equipment = [], i
               <span>Scale: {scale}</span>
             </button>
           </div>
+          <h2 className="text-lg font-bold text-slate-900 mt-1 flex items-center gap-2">
+            <Layers className="w-5 h-5 text-blue-600" />
+            <span>Aircraft Turnaround Gantt Schedule</span>
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Turnaround timeline from arrival to departure with parallel lane allocation
+          </p>
         </div>
 
         {/* Row 2: Flight Filters Bar - with dedicated horizontal scrolling so it NEVER gets cut off */}
@@ -162,28 +167,58 @@ export default function GanttChart({ flights = [], staff = [], equipment = [], i
               </button>
             ))}
           </div>
+
+          {/* View Mode Toggle: Clean and unbranded */}
+          <div className="flex items-center space-x-1 bg-slate-50 border border-slate-200 rounded-xl p-1 text-xs">
+            <button
+              onClick={() => setViewMode('OPTIMIZED')}
+              className={`px-3.5 py-1.5 rounded-lg font-bold transition-all ${
+                viewMode === 'OPTIMIZED' ? 'bg-teal-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Optimized
+            </button>
+            <button
+              onClick={() => setViewMode('BASELINE')}
+              className={`px-3.5 py-1.5 rounded-lg font-bold transition-all ${
+                viewMode === 'BASELINE' ? 'bg-slate-700 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Baseline
+            </button>
+          </div>
+
+          {/* Zoom / Scale Toggle: Scales canvas width and enables smooth sideways scrolling */}
+          <button
+            onClick={() => setIsZoomed(!isZoomed)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
+              isZoomed
+                ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+            }`}
+            title={isZoomed ? "Switch to Fit Screen View" : "Expand scale with sideways scroll"}
+          >
+            {isZoomed ? <ZoomOut className="w-3.5 h-3.5" /> : <ZoomIn className="w-3.5 h-3.5" />}
+            <span>{isZoomed ? 'Scale: Fit (1x)' : 'Scale: Wide (1.8x)'}</span>
+          </button>
         </div>
       </div>
 
-      {/* Legend showing distinct colors */}
-      <div className="flex flex-wrap items-center gap-6 py-3 border-b border-slate-100 text-xs text-slate-600">
-        <div className="flex items-center gap-2">
-          <span className="w-3.5 h-3.5 rounded-md bg-blue-600 border border-blue-700 shadow-2xs" />
-          <span className="font-bold text-slate-800">Optimized Operations</span>
+      {/* Clean Legend - NO Royal Blue or Amber labels */}
+      <div className="flex flex-wrap items-center justify-between py-3 border-b border-slate-100 text-xs text-slate-600">
+        <div className="flex items-center space-x-2 text-[11px] text-slate-500 font-medium">
+          <span className="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span>Timeline Horizon: 0 to 165 minutes</span>
+          {isZoomed && (
+            <span className="inline-flex items-center gap-1 text-blue-600 font-semibold ml-2 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
+              <ArrowLeftRight className="w-3 h-3" />
+              <span>Sideways scroll enabled — scroll horizontally to explore</span>
+            </span>
+          )}
         </div>
-        <div className="flex items-center gap-2">
-          <span className="w-3.5 h-3.5 rounded-md bg-amber-600 border border-amber-700 shadow-2xs" />
-          <span className="font-bold text-slate-800">Baseline Operations</span>
-        </div>
-        {isZoomed && (
-          <span className="inline-flex items-center gap-1.5 text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-200 font-semibold text-xs">
-            <ArrowLeftRight className="w-3 h-3 text-blue-600" />
-            <span>Scroll sideways to view full schedule →</span>
-          </span>
-        )}
-        <div className="ml-auto flex items-center space-x-3 text-[11px]">
-          <span className="flex items-center gap-1.5 text-amber-600 font-bold">
-            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+        <div className="flex items-center space-x-4 text-[11px]">
+          <span className="flex items-center gap-1.5 text-red-600 font-bold">
+            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
             Critical Path (★)
           </span>
           <span className="text-slate-400">• Click any task to inject disruption delay</span>
@@ -191,17 +226,23 @@ export default function GanttChart({ flights = [], staff = [], equipment = [], i
       </div>
 
       {/* Horizontal Scrollable Timeline Container */}
-      <div className="mt-4 w-full max-w-full overflow-x-auto gantt-scroll-container rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
+      <div className="mt-4 horizontal-scroll-container overflow-x-auto border border-slate-200/80 rounded-2xl bg-white shadow-2xs">
         <div
-          style={{ width: isZoomed ? '2100px' : '100%', minWidth: isZoomed ? '2100px' : '1100px' }}
-          className="transition-all duration-300 p-4 pr-12"
+          style={{ minWidth: isZoomed ? '1850px' : '1050px' }}
+          className="transition-all duration-300 p-5"
         >
           {/* Ruler */}
-          <div className="grid grid-cols-[220px_1fr] items-center gap-3 pb-2 border-b border-slate-200 text-xs font-mono text-slate-500">
-            <div className="font-semibold text-slate-700 pl-1 uppercase tracking-wider text-[11px]">Aircraft &amp; Route</div>
-            <div className="relative h-6 flex items-center pr-4">
+          <div className="grid grid-cols-[220px_1fr] items-center pb-2.5 border-b border-slate-200 text-xs font-mono text-slate-500">
+            <div className="font-semibold text-slate-700 pl-1 uppercase tracking-wider text-[11px]">
+              Aircraft &amp; Route
+            </div>
+            <div className="relative h-6 flex items-center pr-2">
               {TIME_MARKS.map(m => (
-                <div key={m} style={{ left: `${(m / TIMELINE_TOTAL_MINUTES) * 100}%` }} className="absolute -translate-x-1/2 flex flex-col items-center">
+                <div
+                  key={m}
+                  style={{ left: `${(m / TIMELINE_TOTAL_MINUTES) * 100}%` }}
+                  className="absolute -translate-x-1/2 flex flex-col items-center pointer-events-none"
+                >
                   <span className="text-[10px] font-bold text-slate-600">+{m}m</span>
                   <span className="h-2 w-px bg-slate-300" />
                 </div>
@@ -209,7 +250,7 @@ export default function GanttChart({ flights = [], staff = [], equipment = [], i
             </div>
           </div>
 
-          {/* Flights */}
+          {/* Flights List */}
           <div className="divide-y divide-slate-100">
             {filteredFlights.map(flight => {
               const baseDur = flight.baseline_duration_minutes;
@@ -239,7 +280,9 @@ export default function GanttChart({ flights = [], staff = [], equipment = [], i
                         Baseline: <span className="text-slate-400 line-through">{baseDur}m</span>
                       </span>
                       <span className="text-slate-400">|</span>
-                      <span className={`font-bold px-2 py-0.5 rounded border ${isBaseMode ? 'text-amber-800 bg-amber-50 border-amber-200' : 'text-blue-800 bg-blue-50 border-blue-200'}`}>
+                      <span className={`font-bold px-2 py-0.5 rounded border ${
+                        isBaseMode ? 'text-slate-800 bg-slate-100 border-slate-300' : 'text-teal-800 bg-teal-50 border-teal-200'
+                      }`}>
                         {isBaseMode ? `Baseline: ${baseDur}m` : `Optimized: ${optDur}m`}
                       </span>
                       {saved > 0 && !isBaseMode && (
@@ -266,13 +309,21 @@ export default function GanttChart({ flights = [], staff = [], equipment = [], i
                       <div className="text-[10px] text-blue-600 font-semibold mt-1">{activeLanes.laneCount} Parallel Lane{activeLanes.laneCount > 1 ? 's' : ''}</div>
                     </div>
 
-                    <div style={{ height: `${trackH}px` }} className="relative bg-slate-50/70 rounded-xl border border-slate-200 p-2 shadow-inner">
+                    {/* Timeline Canvas - NO overflow-hidden cutting off tasks */}
+                    <div
+                      style={{ height: `${trackH}px` }}
+                      className="relative bg-slate-50/70 rounded-xl border border-slate-200 p-2 shadow-inner transition-all duration-300"
+                    >
                       {/* Grid lines */}
                       {TIME_MARKS.map(m => (
-                        <div key={m} style={{ left: `${(m / TIMELINE_TOTAL_MINUTES) * 100}%` }} className="absolute top-0 bottom-0 w-px bg-slate-200/80 pointer-events-none" />
+                        <div
+                          key={m}
+                          style={{ left: `${(m / TIMELINE_TOTAL_MINUTES) * 100}%` }}
+                          className="absolute top-0 bottom-0 w-px bg-slate-200/80 pointer-events-none"
+                        />
                       ))}
 
-                      {/* Tasks with Single Cohesive Color per mode */}
+                      {/* Render Tasks */}
                       {flight.tasks.map(task => {
                         const shortName = TASK_SHORT[task.task_type] || task.name;
                         const startM = isBaseMode ? task.original_start : (task.optimized_start ?? task.original_start);
@@ -290,7 +341,7 @@ export default function GanttChart({ flights = [], staff = [], equipment = [], i
                               width: `${Math.max(4.5, widthPct)}%`,
                               minWidth: isZoomed ? '95px' : '75px',
                               top: `${topPx}px`,
-                              height: `${laneH}px`
+                              height: `${laneH}px`,
                             }}
                             onMouseEnter={() => setHoveredTask({ task, flight, isOriginal: isBaseMode })}
                             onMouseLeave={() => setHoveredTask(null)}
@@ -321,7 +372,7 @@ export default function GanttChart({ flights = [], staff = [], equipment = [], i
         {hoveredTask ? (
           <div className="flex items-center justify-between w-full">
             <div className="flex items-center space-x-4">
-              <div className={`p-2 rounded-lg font-bold font-mono text-sm shadow-xs text-white ${isBaseMode ? 'bg-amber-600' : 'bg-blue-600'}`}>
+              <div className={`p-2 rounded-lg font-bold font-mono text-sm shadow-xs text-white ${isBaseMode ? 'bg-slate-700' : 'bg-teal-600'}`}>
                 {hoveredTask.task.id}
               </div>
               <div>
